@@ -15,7 +15,15 @@ use App\Support\Formato;
  */
 class FlujoTicket
 {
-    public function __construct(private SlaService $sla) {}
+    public function __construct(private SlaService $sla, private CierreAutomatico $cierre) {}
+
+    /** " Si no respondes, se cerrará automáticamente el 23/12/2026 10:30." (vacío si no aplica). */
+    private function avisoCierre(Ticket $ticket, string $sujeto): string
+    {
+        $fecha = $this->cierre->fechaCierre($ticket);
+
+        return $fecha ? " Si {$sujeto}, se cerrará automáticamente el ".Formato::fechaHora($fecha).'.' : '';
+    }
 
     /** @return list<array{titulo: string, detalle: string, estado: string}> estado: hecho|actual|pausa|pendiente|cancelado */
     public function pasos(Ticket $ticket): array
@@ -76,7 +84,7 @@ class FlujoTicket
             EstadoTicket::EnEspera => ['icono' => 'message-circle-question', 'tono' => 'aviso', 'titulo' => 'Necesitamos tu respuesta',
                 'texto' => ($tecnico ?? 'El técnico').' necesita información para continuar. Responde en la conversación y el ticket seguirá su curso automáticamente.'],
             EstadoTicket::Resuelto => ['icono' => 'circle-check-big', 'tono' => 'exito', 'titulo' => 'Tu ticket fue resuelto',
-                'texto' => 'Revisa la solución. Si todo funciona, confírmalo; si el problema sigue, indícalo y lo reabrimos.'],
+                'texto' => 'Revisa la solución. Si todo funciona, confírmalo; si el problema sigue, indícalo y lo reabrimos.'.$this->avisoCierre($ticket, 'no respondes')],
             EstadoTicket::Cerrado => ['icono' => 'badge-check', 'tono' => 'exito', 'titulo' => 'Ticket cerrado',
                 'texto' => 'El caso quedó resuelto y cerrado. Si vuelve a ocurrir, crea un nuevo ticket.'],
             EstadoTicket::Cancelado => ['icono' => 'circle-slash', 'tono' => 'neutro', 'titulo' => 'Ticket cancelado',
@@ -122,7 +130,7 @@ class FlujoTicket
             EstadoTicket::Asignado => ['Inicia la atención', 'Al iniciar, el usuario recibe un aviso de que su ticket está siendo atendido y se registra la primera respuesta del SLA.', ['iniciar', 'pedir_info', 'cancelar']],
             EstadoTicket::EnProgreso => ['Resuelve o pide información', 'Cuando lo soluciones, describe la solución para que el usuario la confirme. Si necesitas datos del usuario, pídeselos: el SLA se pausa mientras espera.', ['resolver', 'pedir_info', 'cancelar']],
             EstadoTicket::EnEspera => ['Esperando al usuario', 'El SLA está en pausa. Cuando el usuario responda, el ticket vuelve a "En progreso" automáticamente; también puedes reanudarlo tú.', ['reanudar', 'resolver', 'cancelar']],
-            EstadoTicket::Resuelto => ['Esperando confirmación', 'El usuario debe confirmar la solución. Puedes cerrarlo directamente o reabrirlo si hace falta.', ['cerrar', 'reabrir']],
+            EstadoTicket::Resuelto => ['Esperando confirmación', 'El usuario debe confirmar la solución. Puedes cerrarlo directamente o reabrirlo si hace falta.'.$this->avisoCierre($ticket, 'el usuario no responde'), ['cerrar', 'reabrir']],
             EstadoTicket::Cerrado => ['Ticket cerrado', 'No quedan acciones pendientes.', []],
             EstadoTicket::Cancelado => ['Ticket cancelado', 'No quedan acciones pendientes.', []],
         };

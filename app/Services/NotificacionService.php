@@ -3,15 +3,22 @@
 namespace App\Services;
 
 use App\Enums\TipoNotificacion;
+use App\Jobs\EnviarNotificacionExterna;
 use App\Models\Notificacion;
 use App\Models\PreferenciaNotificacion;
 use App\Models\Ticket;
 use App\Models\Usuario;
+use App\Services\Notificaciones\EntregaNotificaciones;
 use Illuminate\Support\Collection;
 
-/** Notificaciones in-app (respetan preferencias_notificaciones.in_app_activo). */
+/**
+ * Notificaciones de la campana (preferencias_notificaciones.in_app_activo). Cada una también se envía
+ * por correo y WhatsApp (EntregaNotificaciones) después de responder al usuario.
+ */
 class NotificacionService
 {
+    public function __construct(private EntregaNotificaciones $entregas) {}
+
     public function notificar(Usuario|int|null $usuario, string $titulo, string $mensaje, TipoNotificacion $tipo, ?Ticket $ticket = null): ?Notificacion
     {
         if ($usuario === null) {
@@ -22,11 +29,13 @@ class NotificacionService
             return null;
         }
         $preferencias = PreferenciaNotificacion::find($usuario->id);
-        if ($preferencias && ! $preferencias->in_app_activo) {
+        $enCampana = $preferencias?->in_app_activo ?? true;
+        $externos = $this->entregas->tieneCanalesExternos($preferencias);
+        if (! $enCampana && ! $externos) {
             return null;
         }
 
-        return Notificacion::create([
+        $notificacion = Notificacion::create([
             'organizacion_id' => $usuario->organizacion_id ?? $ticket?->organizacion_id,
             'usuario_id' => $usuario->id,
             'ticket_id' => $ticket?->id,
@@ -35,7 +44,15 @@ class NotificacionService
             'tipo' => $tipo,
             'canal' => 'in_app',
             'enviada_en' => now(),
+            // Sin campana activa, el aviso solo sale por correo/WhatsApp y no suma al contador
+            'leida_en' => $enCampana ? null : now(),
         ]);
+
+        if ($externos) {
+            EnviarNotificacionExterna::dispatchAfterResponse($notificacion->id);
+        }
+
+        return $notificacion;
     }
 
     /** Supervisores y administradores de la organización (para alertas de SLA). */

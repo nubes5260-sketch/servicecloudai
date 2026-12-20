@@ -303,6 +303,36 @@ class TicketService
         }
     }
 
+    /**
+     * Cierre automático (comando tickets:cerrar-resueltos): el solicitante no confirmó la solución
+     * dentro del plazo de la organización. Lo registra el sistema (historial sin usuario).
+     */
+    public function cerrarAutomaticamente(Ticket $ticket, string $plazo): bool
+    {
+        if ($ticket->estado !== EstadoTicket::Resuelto) {
+            return false;
+        }
+
+        DB::transaction(function () use ($ticket, $plazo) {
+            $ticket->estado = EstadoTicket::Cerrado;
+            $ticket->cerrado_en = now();
+            $this->sla->alCambiarEstado($ticket, EstadoTicket::Resuelto, EstadoTicket::Cerrado);
+            $ticket->save();
+            $this->historial($ticket, null, 'estado', EstadoTicket::Resuelto->value, EstadoTicket::Cerrado->value);
+            $this->historial($ticket, null, 'cierre', null, "Cierre automático: el solicitante no confirmó la solución en {$plazo}.");
+        });
+
+        $this->notificaciones->notificar($ticket->solicitante_id, 'Tu ticket fue cerrado',
+            "{$ticket->codigo} se cerró automáticamente porque no confirmaste la solución en {$plazo}. Si el problema vuelve, crea un nuevo ticket.",
+            TipoNotificacion::Ticket, $ticket);
+        if ($ticket->tecnico_id && $ticket->tecnico_id !== $ticket->solicitante_id) {
+            $this->notificaciones->notificar($ticket->tecnico_id, 'Ticket cerrado automáticamente',
+                "{$ticket->codigo} se cerró: el usuario no confirmó la solución en {$plazo}.", TipoNotificacion::Ticket, $ticket);
+        }
+
+        return true;
+    }
+
     /** Aviso en lenguaje de usuario: qué significa el nuevo estado para quien reportó. */
     private function avisoSolicitante(Ticket $ticket, EstadoTicket $nuevo, EstadoTicket $anterior): array
     {

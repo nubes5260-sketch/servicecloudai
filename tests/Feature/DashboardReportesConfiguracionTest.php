@@ -144,15 +144,28 @@ class DashboardReportesConfiguracionTest extends TestCase
         $this->assertFalse(PreferenciaNotificacion::find($this->usuario('maria.pena@andesmarket.pe')->id)->push_activo);
     }
 
-    public function test_sin_notificaciones_en_la_app_no_se_generan(): void
+    public function test_sin_notificaciones_en_la_app_no_suman_a_la_campana(): void
     {
         $maria = $this->usuario('maria.pena@andesmarket.pe');
         PreferenciaNotificacion::where('usuario_id', $maria->id)->update(['in_app_activo' => false]);
-        $antes = Notificacion::sinFiltroOrganizacion()->where('usuario_id', $maria->id)->count();
+        $noLeidas = fn () => Notificacion::sinFiltroOrganizacion()->where('usuario_id', $maria->id)->whereNull('leida_en')->count();
+        $antes = $noLeidas();
 
         $ticket = Ticket::where('codigo', 'TKT-2026-00008')->first();
         $this->como('ana.torres@andesmarket.pe')->patchJson("/asignaciones/{$ticket->codigo}", ['columna' => 'asignado']); // sin técnico → error
         app(TicketService::class)->asignar($ticket, $maria->id, $this->usuario('ana.torres@andesmarket.pe'));
+
+        // El aviso sigue saliendo por correo/WhatsApp, pero no aparece como pendiente en la campana
+        $this->assertSame($antes, $noLeidas());
+    }
+
+    public function test_con_todos_los_canales_apagados_no_se_genera_nada(): void
+    {
+        $maria = $this->usuario('maria.pena@andesmarket.pe');
+        PreferenciaNotificacion::where('usuario_id', $maria->id)->update(['in_app_activo' => false, 'email_activo' => false, 'push_activo' => false]);
+        $antes = Notificacion::sinFiltroOrganizacion()->where('usuario_id', $maria->id)->count();
+
+        app(TicketService::class)->asignar(Ticket::where('codigo', 'TKT-2026-00008')->first(), $maria->id, $this->usuario('ana.torres@andesmarket.pe'));
 
         $this->assertSame($antes, Notificacion::sinFiltroOrganizacion()->where('usuario_id', $maria->id)->count());
     }

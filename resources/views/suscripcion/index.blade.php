@@ -70,8 +70,8 @@
     </div>
 
     <div class="card">
-      <div class="card-title"><h3>Uso del plan</h3><span>Tickets: mes en curso</span></div>
-      @foreach (['usuarios' => ['Usuarios activos', 'users'], 'activos' => ['Activos de TI', 'server'], 'tickets' => ['Tickets este mes', 'ticket']] as $clave => [$etiqueta, $icono])
+      <div class="card-title"><h3>Uso del plan</h3><span>Tickets y WhatsApp: mes en curso</span></div>
+      @foreach (['usuarios' => ['Usuarios activos', 'users'], 'activos' => ['Activos de TI', 'server'], 'tickets' => ['Tickets este mes', 'ticket'], 'whatsapp' => ['Avisos por WhatsApp este mes', 'message-circle']] as $clave => [$etiqueta, $icono])
         @php
           $fila = $uso[$clave];
           $porcentaje = $fila['limite'] ? min(100, round($fila['usados'] * 100 / max(1, $fila['limite']))) : 0;

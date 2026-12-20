@@ -10,6 +10,7 @@ use App\Models\Organizacion;
 use App\Models\Pago;
 use App\Models\PlanSaas;
 use App\Services\LimitesPlan;
+use App\Services\Notificaciones\EntregaNotificaciones;
 use App\Services\SuscripcionService;
 use App\Support\CatalogoPlanes;
 use Illuminate\Http\RedirectResponse;
@@ -21,14 +22,14 @@ class SuscripcionController extends Controller
 {
     public function __construct(private SuscripcionService $suscripciones) {}
 
-    public function index(Request $request, LimitesPlan $limites): View
+    public function index(Request $request, LimitesPlan $limites, EntregaNotificaciones $entregas): View
     {
         $organizacion = $this->organizacion($request);
 
         return view('suscripcion.index', [
             'organizacion' => $organizacion,
             'suscripcion' => $organizacion->suscripcion,
-            'uso' => $limites->uso($organizacion),
+            'uso' => $limites->uso($organizacion) + ['whatsapp' => $entregas->usoWhatsapp($organizacion)],
             'planes' => InicioController::planes(),
             'pagos' => Pago::where('organizacion_id', $organizacion->id)->with('plan')->latest('creado_en')->latest('id')->limit(12)->get(),
         ]);

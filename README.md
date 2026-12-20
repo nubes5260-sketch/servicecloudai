@@ -29,9 +29,10 @@ docker compose exec app php artisan migrate:fresh --seed
 | API de IA (Swagger) | http://localhost:8001/api/ia/docs |
 | API de Reportes | http://localhost:8002/api/reportes/salud |
 | pgAdmin | http://localhost:5050 (`admin@servicecloud.ai` / `admin`) |
+| Mailpit (correos de las notificaciones) | http://localhost:8025 |
 | PostgreSQL | `localhost:5432` (`servicecloud` / `secret`, bases `servicecloud_ai` y `servicecloud_ai_test`) |
 
-El servicio `scheduler` ejecuta las tareas programadas (`sla:revisar` cada 5 min, estado de contratos a diario).
+El servicio `scheduler` ejecuta las tareas programadas (`sla:revisar` cada 5 min, `tickets:cerrar-resueltos` cada 15 min, estado de contratos a diario).
 
 ## Usuarios demo
 
@@ -64,6 +65,7 @@ Todo se ejecuta dentro de los contenedores:
 | Comparar nubes (k6) | `docs/DESPLIEGUE-MULTINUBE.md`, sección 8 |
 | Revisar SLA a mano | `docker compose exec app php artisan sla:revisar` |
 | Vencer pruebas y renovar planes a mano | `docker compose exec app php artisan suscripciones:revisar` |
+| Recordar y cerrar tickets resueltos sin confirmar | `docker compose exec app php artisan tickets:cerrar-resueltos` |
 | Agregar un paquete | `docker compose exec -u root app sh -c "composer require vendor/paquete && chown -R www-data:www-data vendor"` |
 | Logs | `docker compose logs app --tail=100` |
 
@@ -72,10 +74,10 @@ Todo se ejecuta dentro de los contenedores:
 1. El **solicitante** reporta un problema desde "Mis tickets".
 2. El sistema calcula la prioridad (impacto × urgencia) y el SLA, y lo **asigna solo** al técnico con menor carga.
 3. El **técnico** lo atiende desde su cola de trabajo. Puede pedir información al usuario: el SLA queda en pausa hasta que responda.
-4. El técnico lo resuelve y el **solicitante confirma** la solución, o lo reabre si sigue fallando.
+4. El técnico lo resuelve y el **solicitante confirma** la solución, o lo reabre si sigue fallando. Si no responde, recibe un recordatorio y el ticket se **cierra solo a las 72 horas** (plazo configurable por organización en Configuración; 0 lo desactiva).
 5. El **supervisor** ve la carga del equipo, reasigna, gestiona incidencias, problemas y SLA, y consulta dashboard y reportes.
 
-Cada paso notifica en la campana.
+Cada paso notifica en la campana y, según las preferencias de cada usuario (Configuración > Notificaciones), también **por correo y por WhatsApp** a su celular. El correo no tiene límite; WhatsApp tiene una cuota mensual por plan (100 / 400 / 1,000) porque cada mensaje tiene costo. Configuración en `.env`: `MAIL_*` para el correo y `NOTIFICACIONES_WHATSAPP` (`log`, `twilio` o `desactivado`) con `TWILIO_*` para WhatsApp. En desarrollo los correos llegan a Mailpit y los WhatsApp se escriben en el log. Cada envío queda en la tabla `entregas_notificaciones`.
 
 ## Planes y suscripciones
 
@@ -83,9 +85,9 @@ La raíz (`/`) muestra la landing comercial a los visitantes y el dashboard a qu
 
 | Plan | Precio mensual (sin IGV) | Incluye |
 |---|---|---|
-| Starter | S/ 149 | Mesa de ayuda, SLA, base de conocimiento, clasificación con IA · 25 usuarios, 100 activos, 500 tickets/mes |
-| Business | S/ 449 | + RAG, asistente y análisis de logs con IA, reportes, API · 150 usuarios, 1,000 activos, 5,000 tickets/mes |
-| Enterprise | S/ 1,190 | + IA generativa (1,000 respuestas/mes), sin límites, soporte 24x7 |
+| Starter | S/ 149 | Mesa de ayuda, SLA, base de conocimiento, clasificación con IA · 25 usuarios, 100 activos, 500 tickets/mes, 100 WhatsApp/mes |
+| Business | S/ 449 | + RAG, asistente y análisis de logs con IA, reportes, API · 150 usuarios, 1,000 activos, 5,000 tickets/mes, 400 WhatsApp/mes |
+| Enterprise | S/ 1,390 | + IA generativa (1,000 respuestas/mes), sin límites, soporte 24x7, 1,000 WhatsApp/mes |
 
 El pago anual cobra 10 meses. Precios, límites y funciones: `app/Support/CatalogoPlanes.php`.
 

@@ -36,7 +36,7 @@ class SuscripcionesTest extends TestCase
     {
         $this->get('/')->assertOk()
             ->assertSee(['Starter', 'Business', 'Enterprise'])
-            ->assertSee(['S/ 149', 'S/ 449', 'S/ 1,190'])
+            ->assertSee(['S/ 149', 'S/ 449', 'S/ 1,390'])
             ->assertSee('Probar 14 días gratis')
             ->assertSee(route('registro', ['plan' => 'business', 'ciclo' => 'mensual']));
 

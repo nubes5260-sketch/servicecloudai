@@ -22,7 +22,7 @@ class ActividadTicket
         foreach ($ticket->historial as $h) {
             $eventos->push([
                 'icono' => match ($h->campo) {
-                    'creacion' => 'ticket-check', 'estado' => 'refresh-cw', 'tecnico' => 'user-check', 'prioridad' => 'flag', 'ia' => 'sparkles', default => 'pencil',
+                    'creacion' => 'ticket-check', 'estado' => 'refresh-cw', 'cierre' => 'timer-off', 'tecnico' => 'user-check', 'prioridad' => 'flag', 'ia' => 'sparkles', default => 'pencil',
                 },
                 'titulo' => $h->campo === 'ia' ? 'ServiceCloud AI' : ($h->usuario?->nombre ?? 'ServiceCloud · automático'),
                 'texto' => $this->describir($h->campo, $h->valor_anterior, $h->valor_nuevo).' · '.Formato::fechaHora($h->fecha),
@@ -57,7 +57,7 @@ class ActividadTicket
     private function describir(string $campo, ?string $anterior, ?string $nuevo): string
     {
         return match ($campo) {
-            'creacion', 'ia' => $nuevo ?? 'Ticket creado.',
+            'creacion', 'ia', 'cierre' => $nuevo ?? 'Ticket creado.',
             'estado' => 'Cambió el estado de '.EstadoTicket::etiquetaDe($anterior).' a '.EstadoTicket::etiquetaDe($nuevo).'.',
             'tecnico' => $nuevo === 'Sin asignar' ? 'Liberó la asignación'.($anterior ? " de {$anterior}" : '').'.' : 'Asignó el ticket a '.$nuevo.'.',
             'prioridad' => 'Cambió la prioridad de '.Prioridad::etiquetaDe($anterior).' a '.Prioridad::etiquetaDe(strtok((string) $nuevo, ' ')).'.',

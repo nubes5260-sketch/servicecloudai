@@ -22,6 +22,16 @@ return [
         'key' => env('RESEND_API_KEY'),
     ],
 
+    // WhatsApp por Twilio (sandbox para pruebas; en producción, número aprobado por Meta).
+    // Con TWILIO_WHATSAPP_CONTENT_SID se envía la plantilla aprobada con {{1}} título, {{2}} mensaje y {{3}} enlace.
+    'twilio' => [
+        'sid' => env('TWILIO_ACCOUNT_SID'),
+        'token' => env('TWILIO_AUTH_TOKEN'),
+        'whatsapp_desde' => env('TWILIO_WHATSAPP_FROM', '+14155238886'),
+        'plantilla' => env('TWILIO_WHATSAPP_CONTENT_SID'),
+        'timeout' => (float) env('TWILIO_TIMEOUT', 10),
+    ],
+
     'ses' => [
         'key' => env('AWS_ACCESS_KEY_ID'),
         'secret' => env('AWS_SECRET_ACCESS_KEY'),

@@ -234,7 +234,7 @@
           @endif
         </div>
         <div class="ayuda-lista">
-          <div><i data-lucide="bell-ring"></i><span>Te notificamos cada avance en la campana de arriba.</span></div>
+          <div><i data-lucide="bell-ring"></i><span>Te avisamos cada avance en la campana, por correo y por WhatsApp.</span></div>
           <div><i data-lucide="message-square"></i><span>Escribe en la conversación si tienes más información.</span></div>
           <div><i data-lucide="circle-check-big"></i><span>Cuando se resuelva, confirma si funcionó.</span></div>
         </div>

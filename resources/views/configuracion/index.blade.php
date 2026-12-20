@@ -19,8 +19,13 @@
     <div class="grid settings-grid">
       <div class="card settings-card">
         <div class="card-title"><h3>Notificaciones</h3><span>Preferencias</span></div>
-        <x-setting-row titulo="Correo electrónico" texto="Alertas críticas y resúmenes por email." nombre="email_activo" :activo="$preferencias->email_activo" />
-        <x-setting-row titulo="Notificaciones push" texto="Alertas en la aplicación y navegador." nombre="push_activo" :activo="$preferencias->push_activo" />
+        <x-setting-row titulo="Correo electrónico" :texto="'Cada aviso de la campana también llega a '.auth()->user()->email.'.'" nombre="email_activo" :activo="$preferencias->email_activo" />
+        <x-setting-row titulo="WhatsApp al celular" texto="Cada aviso de la campana también llega a tu WhatsApp: atención, cambios de estado, cierre y SLA." nombre="push_activo" :activo="$preferencias->push_activo" />
+        <div class="settings-row">
+          <div><b>Número de celular</b><span>Para WhatsApp. Si es peruano, basta con los 9 dígitos.</span></div>
+          <input class="field" type="tel" name="telefono" value="{{ old('telefono', auth()->user()->telefono) }}" placeholder="987 654 321" maxlength="30" style="max-width:160px" autocomplete="tel">
+        </div>
+        @error('telefono')<span class="form-error" style="display:block;margin:-4px 0 8px">{{ $message }}</span>@enderror
         <x-setting-row titulo="Notificaciones en la app" texto="Campana y centro de notificaciones." nombre="in_app_activo" :activo="$preferencias->in_app_activo" />
         <x-setting-row titulo="Tema claro" texto="Blancos y grises con acento azul." fijo />
       </div>
@@ -43,6 +48,14 @@
             <select class="field" name="carga_maxima" style="min-width:110px">
               @foreach ([3, 4, 5, 6, 8, 10, 12, 15, 20] as $limite)
                 <option value="{{ $limite }}" @selected(($config->configuracion['carga_maxima'] ?? App\Services\CargaTecnicos::MAXIMO_POR_DEFECTO) == $limite)>{{ $limite }} tickets</option>
+              @endforeach
+            </select>
+          </div>
+          <div class="settings-row">
+            <div><b>Cierre automático de tickets resueltos</b><span>Si el usuario no confirma ni reabre la solución en este plazo, el ticket se cierra solo. Recibe un recordatorio 24 h antes.</span></div>
+            <select class="field" name="horas_cierre_automatico" style="min-width:110px">
+              @foreach (App\Services\CierreAutomatico::OPCIONES as $horas)
+                <option value="{{ $horas }}" @selected(($config->configuracion['horas_cierre_automatico'] ?? App\Services\CierreAutomatico::HORAS_POR_DEFECTO) == $horas)>{{ App\Services\CierreAutomatico::etiqueta($horas) }}</option>
               @endforeach
             </select>
           </div>

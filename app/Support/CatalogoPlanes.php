@@ -6,7 +6,9 @@ namespace App\Support;
  * Catálogo comercial de ServiceCloud AI: precios (S/ sin IGV, tarifa plana por organización),
  * límites y funciones de cada plan. Es la fuente única: la migración de suscripciones y el
  * PlataformaSeeder copian precios y límites a planes_saas; las funciones se consultan aquí.
- * Análisis de precios: docs/PLANES-Y-PRECIOS.md.
+ * Análisis de precios: docs/PLANES-Y-PRECIOS.md y el estudio de mercado del 20/12/2026
+ * (docs/estudio-mercado/): Enterprise subió de S/ 1,190 a S/ 1,390 para cubrir WhatsApp y soporte 24x7
+ * con un margen bruto de 75 %. whatsapp_mes = avisos por WhatsApp al mes (el correo no tiene cuota).
  */
 final class CatalogoPlanes
 {
@@ -35,6 +37,7 @@ final class CatalogoPlanes
             'activos' => 100,
             'tickets' => 500,
             'respuestas_llm' => 0,
+            'whatsapp_mes' => 100,
             'sla' => 'Bronze',
             'soporte' => 'Correo, respuesta en 48 h hábiles',
             'para' => 'Equipos de TI pequeños que ordenan su mesa de ayuda',
@@ -45,6 +48,7 @@ final class CatalogoPlanes
                 'Incidencias, problemas y solicitudes',
                 'Base de conocimiento',
                 'Asignación automática por carga',
+                'Avisos por correo y WhatsApp (100 al mes)',
             ],
         ],
         'Business' => [
@@ -53,6 +57,7 @@ final class CatalogoPlanes
             'activos' => 1000,
             'tickets' => 5000,
             'respuestas_llm' => 0,
+            'whatsapp_mes' => 400,
             'sla' => 'Silver',
             'soporte' => 'Correo y chat, lunes a viernes',
             'para' => 'Empresas medianas que quieren resolver más rápido con IA',
@@ -63,14 +68,16 @@ final class CatalogoPlanes
                 'Asistente IA y análisis de logs',
                 'Reportes operativos y exportación CSV',
                 'API REST para integraciones',
+                'Avisos por WhatsApp: 400 al mes',
             ],
         ],
         'Enterprise' => [
-            'precio' => 1190,
+            'precio' => 1390,
             'usuarios' => null,
             'activos' => null,
             'tickets' => null,
             'respuestas_llm' => 1000,
+            'whatsapp_mes' => 1000,
             'sla' => 'Gold',
             'soporte' => 'Prioritario 24x7',
             'para' => 'Organizaciones con operación crítica y varios equipos',
@@ -81,6 +88,7 @@ final class CatalogoPlanes
                 'Asistente con IA generativa (1 000 respuestas al mes)',
                 'Política SLA Gold por defecto',
                 'Soporte prioritario 24x7',
+                'Avisos por WhatsApp: 1 000 al mes',
             ],
         ],
     ];

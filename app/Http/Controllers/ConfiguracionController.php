@@ -10,6 +10,8 @@ use App\Models\PoliticaSla;
 use App\Models\PreferenciaNotificacion;
 use App\Models\Usuario;
 use App\Services\CargaTecnicos;
+use App\Services\CierreAutomatico;
+use App\Services\Notificaciones\CanalWhatsapp;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -47,16 +49,23 @@ class ConfiguracionController extends Controller
 
         $datos = $request->validate([
             'email_activo' => $booleano, 'push_activo' => $booleano, 'in_app_activo' => $booleano,
+            'telefono' => ['nullable', 'string', 'max:30', 'regex:/^\+?[\d\s().-]{9,25}$/', function ($atributo, $valor, $falla) {
+                if (! CanalWhatsapp::normalizar($valor)) {
+                    $falla('Escribe un número de celular válido (9 dígitos o con código de país, p. ej. +51 987 654 321).');
+                }
+            }],
             'asignacion_automatica' => $organizacion ? ['sometimes', 'boolean'] : ['prohibited'],
             'clasificacion_automatica' => $organizacion ? ['sometimes', 'boolean'] : ['prohibited'],
             'prioridad_automatica' => $organizacion ? ['sometimes', 'boolean'] : ['prohibited'],
             'rag_habilitado' => $organizacion ? ['sometimes', 'boolean'] : ['prohibited'],
             'carga_maxima' => $organizacion ? ['sometimes', 'integer', 'min:1', 'max:50'] : ['prohibited'],
+            'horas_cierre_automatico' => $organizacion ? ['sometimes', 'integer', Rule::in(CierreAutomatico::OPCIONES)] : ['prohibited'],
             'politica_sla_defecto_id' => $organizacion
                 ? ['nullable', 'integer', Rule::exists('politicas_sla', 'id')->where('organizacion_id', $organizacion->id)]
                 : ['prohibited'],
         ]);
 
+        $usuario->update(['telefono' => $datos['telefono'] ?? null]);
         PreferenciaNotificacion::updateOrCreate(['usuario_id' => $usuario->id], [
             'email_activo' => $datos['email_activo'], 'push_activo' => $datos['push_activo'], 'in_app_activo' => $datos['in_app_activo'],
         ]);
@@ -71,6 +80,7 @@ class ConfiguracionController extends Controller
                     'politica_sla_defecto_id' => $datos['politica_sla_defecto_id'] ?? null,
                     'asignacion_automatica' => (bool) ($datos['asignacion_automatica'] ?? $config->configuracion['asignacion_automatica'] ?? true),
                     'carga_maxima' => (int) ($datos['carga_maxima'] ?? $config->configuracion['carga_maxima'] ?? CargaTecnicos::MAXIMO_POR_DEFECTO),
+                    'horas_cierre_automatico' => (int) ($datos['horas_cierre_automatico'] ?? $config->configuracion['horas_cierre_automatico'] ?? CierreAutomatico::HORAS_POR_DEFECTO),
                 ]),
             ]);
         }

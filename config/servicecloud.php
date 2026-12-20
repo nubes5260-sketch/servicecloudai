@@ -136,4 +136,16 @@ return [
         'clave' => env('SERVICIOS_CLAVE'),
         'timeout' => (float) env('MICROSERVICIOS_TIMEOUT', 8),
     ],
+
+    /*
+    | Notificaciones fuera de la app (observación del docente, 20/12/2026): cada aviso de la campana
+    | también sale por correo (Laravel Mail, ver MAIL_*) y por WhatsApp al usuarios.telefono.
+    | whatsapp: log (solo escribe en el log; desarrollo), twilio (API de Twilio) o desactivado.
+    | Los números de 9 dígitos se asumen peruanos (+51).
+    */
+    'notificaciones' => [
+        'correo' => (bool) env('NOTIFICACIONES_CORREO', true),
+        'whatsapp' => env('NOTIFICACIONES_WHATSAPP', 'log'),
+        'prefijo_pais' => env('NOTIFICACIONES_PREFIJO_PAIS', '51'),
+    ],
 ];

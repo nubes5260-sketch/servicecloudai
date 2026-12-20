@@ -18,8 +18,8 @@ class EsquemaTest extends TestCase
 
     private const TABLAS_LARAVEL = ['migrations', 'sessions', 'cache', 'cache_locks', 'jobs', 'job_batches', 'failed_jobs', 'personal_access_tokens'];
 
-    /** Extensión de planes y suscripciones (migración 2026_12_20_000300, fuera del script base). */
-    private const TABLAS_SUSCRIPCION = ['suscripciones', 'pagos'];
+    /** Extensiones fuera del script base: planes y suscripciones (2026_12_20_000300) y envíos de notificaciones (2026_12_20_000400). */
+    private const TABLAS_SUSCRIPCION = ['suscripciones', 'pagos', 'entregas_notificaciones'];
 
     public function test_el_esquema_crea_las_46_tablas(): void
     {

@@ -149,6 +149,8 @@
                 ['Asistente IA y análisis de logs', fn ($p) => in_array('ia_avanzada', $p['funciones'], true)],
                 ['Reportes y exportación CSV', fn ($p) => in_array('reportes', $p['funciones'], true)],
                 ['API REST', fn ($p) => in_array('api', $p['funciones'], true)],
+                ['Avisos por correo', fn ($p) => true],
+                ['Avisos por WhatsApp (mensajes al mes)', fn ($p) => $p['whatsapp_mes'] === null ? 'Ilimitados' : ($p['whatsapp_mes'] ? number_format($p['whatsapp_mes']) : false)],
                 ['IA generativa (respuestas al mes)', fn ($p) => $p['respuestas_llm'] ? number_format($p['respuestas_llm']) : false],
                 ['Soporte', fn ($p) => $p['soporte']],
               ];

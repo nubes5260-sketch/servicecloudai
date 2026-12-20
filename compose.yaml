@@ -147,6 +147,13 @@ services:
       - pgsql
     restart: unless-stopped
 
+  # Correo de desarrollo: captura los correos de las notificaciones (bandeja en http://localhost:8025)
+  mailpit:
+    image: axllent/mailpit:v1.27
+    ports:
+      - "${MAILPIT_PORT:-8025}:8025"
+    restart: unless-stopped
+
 volumes:
   pgdata:
   pgadmin:
