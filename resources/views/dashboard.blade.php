@@ -48,14 +48,27 @@
   </div>
 
   <div class="grid dashboard-bottom">
-    <div class="card insights">
-      <div class="insights-head"><div class="spark"><i data-lucide="radar"></i></div><div><h3>Señales de la operación</h3><p>Puntos que requieren atención, calculados desde la base de datos</p></div></div>
-      <div class="insight-list">
-        @foreach ($senales as [$valor, $texto])
-          <div class="insight-item"><b>{{ $valor }}</b><span>{{ $texto }}</span></div>
-        @endforeach
+    @if ($ia)
+      {{-- Métricas reales del microservicio de IA (últimos 30 días, mismo alcance del usuario) --}}
+      <div class="card insights">
+        <div class="insights-head"><div class="spark"><i data-lucide="sparkles"></i></div><div><h3>ServiceCloud AI Insights</h3><p>Señales generadas por NLP, RAG y análisis técnico</p></div></div>
+        <div class="insight-list">
+          <div class="insight-item"><b>{{ $ia['clasificaciones'] ? round($ia['confianza_media'] * 100).'%' : '—' }}</b><span>confianza de clasificación automática</span></div>
+          <div class="insight-item"><b>{{ number_format($ia['clasificaciones_30_dias']) }}</b><span>soluciones sugeridas (30 días)</span></div>
+          <div class="insight-item"><b>{{ number_format($ia['fragmentos_indexados']) }}</b><span>fragmentos RAG indexados</span></div>
+          <div class="insight-item"><b>{{ number_format($ia['patrones_logs_30_dias']) }}</b><span>patrones encontrados en logs</span></div>
+        </div>
       </div>
-    </div>
+    @else
+      <div class="card insights">
+        <div class="insights-head"><div class="spark"><i data-lucide="radar"></i></div><div><h3>Señales de la operación</h3><p>Puntos que requieren atención, calculados desde la base de datos</p></div></div>
+        <div class="insight-list">
+          @foreach ($senales as [$valor, $texto])
+            <div class="insight-item"><b>{{ $valor }}</b><span>{{ $texto }}</span></div>
+          @endforeach
+        </div>
+      </div>
+    @endif
     <div class="card activity">
       <div class="card-title"><h3>Actividad reciente</h3><span>Tiempo real</span></div>
       @forelse ($actividad as [$titulo, $subtitulo])

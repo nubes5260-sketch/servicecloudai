@@ -11,6 +11,7 @@ use App\Models\ReglaSla;
 use App\Models\Ticket;
 use App\Models\Usuario;
 use App\Observers\AuditoriaObserver;
+use App\Services\Microservicios\IaCliente;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\Paginator;
@@ -61,6 +62,9 @@ class AppServiceProvider extends ServiceProvider
                 'menu' => $menu,
                 'notificacionesHeader' => $notificaciones,
                 'notificacionesNoLeidas' => Notificacion::de($usuario)->noLeidas()->count(),
+                // Indicador "AI Engine Online" del sidebar (null = IA no configurada o sin respuesta)
+                'estadoIa' => $menu->has('asistente') ? app(IaCliente::class)->estado() : null,
+                'iaConfigurada' => app(IaCliente::class)->configurado(),
             ]);
         });
     }

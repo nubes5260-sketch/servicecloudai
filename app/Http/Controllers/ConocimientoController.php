@@ -10,6 +10,7 @@ use App\Models\ArticuloConocimiento;
 use App\Models\Etiqueta;
 use App\Models\Organizacion;
 use App\Models\Usuario;
+use App\Services\AsistenciaIa;
 use App\Support\Codigos;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
@@ -78,6 +79,7 @@ class ConocimientoController extends Controller
             return $articulo;
         });
 
+        app(AsistenciaIa::class)->programarReindexacion($usuario);
         return $this->guardado(route('conocimiento.show', $articulo), $articulo->estado === EstadoArticulo::Publicado
             ? ['Artículo publicado', "{$articulo->codigo} ya está disponible en la base de conocimiento."]
             : ['Borrador guardado', "{$articulo->codigo} quedó como borrador para revisión."]);
@@ -104,6 +106,7 @@ class ConocimientoController extends Controller
             $this->sincronizarEtiquetas($articulo, $request->etiquetas());
         });
 
+        app(AsistenciaIa::class)->programarReindexacion($request->user());
         return $this->guardado(route('conocimiento.show', $articulo), ['Artículo actualizado', "{$articulo->codigo}: cambios guardados."]);
     }
 
@@ -111,6 +114,7 @@ class ConocimientoController extends Controller
     {
         $this->authorize('delete', $articulo);
         $articulo->delete();
+        app(AsistenciaIa::class)->programarReindexacion(request()->user());
 
         return redirect()->route('conocimiento.index')->with('ok', ['Artículo eliminado', "{$articulo->codigo} fue eliminado de la base de conocimiento."]);
     }

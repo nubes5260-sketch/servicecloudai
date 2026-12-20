@@ -19,11 +19,15 @@ class ConfiguracionOrganizacion extends Model
 
     protected $fillable = [
         'organizacion_id', 'zona_horaria', 'configuracion',
+        'clasificacion_automatica', 'prioridad_automatica', 'rag_habilitado',
     ];
 
     protected function casts(): array
     {
         return [
+            'clasificacion_automatica' => 'boolean',
+            'prioridad_automatica' => 'boolean',
+            'rag_habilitado' => 'boolean',
             'configuracion' => 'array',
         ];
     }

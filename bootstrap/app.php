@@ -1,5 +1,6 @@
 <?php
 
+use App\Services\Microservicios\MicroservicioNoDisponible;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -23,4 +24,12 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );
+        // Un microservicio (IA o Reportes) caído no rompe la app: 503 en JSON o aviso en pantalla
+        $exceptions->render(function (MicroservicioNoDisponible $error, Request $request) {
+            if ($request->is('api/*') || $request->expectsJson()) {
+                return response()->json(['mensaje' => $error->getMessage()], 503);
+            }
+
+            return back()->with('error', ['Servicio no disponible', $error->getMessage()]);
+        });
     })->create();

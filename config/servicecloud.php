@@ -81,6 +81,16 @@ return [
             'titulo' => 'Base de conocimiento',
             'descripcion' => 'Artículos técnicos con procedimientos y soluciones reutilizables.',
         ],
+        'asistente' => [
+            'ruta' => 'asistente.index', 'icono' => 'bot', 'etiqueta' => 'Asistente IA', 'roles' => $operacion,
+            'titulo' => 'ServiceCloud AI Assistant',
+            'descripcion' => 'Asistente empresarial con contexto ITSM, clasificación NLP y recuperación RAG.',
+        ],
+        'logs' => [
+            'ruta' => 'logs.index', 'icono' => 'scroll-text', 'etiqueta' => 'Análisis de Logs', 'roles' => $operacion,
+            'titulo' => 'AI Log Analyzer',
+            'descripcion' => 'Pega logs técnicos para detectar errores, patrones, severidad y recomendaciones asistidas por IA.',
+        ],
         'notificaciones' => [
             'ruta' => 'notificaciones.index', 'icono' => 'bell-ring', 'etiqueta' => 'Notificaciones', 'roles' => $todos,
             'titulo' => 'Notificaciones',
@@ -113,4 +123,16 @@ return [
     | GCS en modo interoperable, Azure con gateway S3). En varias instancias usar s3.
     */
     'adjuntos_disco' => env('ADJUNTOS_DISK', 'local'),
+
+    /*
+    | Microservicios (Unidad II). El Core (esta app) llama a las APIs de IA y de Reportes con la
+    | clave compartida SERVICIOS_CLAVE y el contexto del usuario en cabeceras. Si una URL está vacía,
+    | el Core sigue funcionando: sin IA (paneles con aviso) y con los reportes calculados localmente.
+    */
+    'microservicios' => [
+        'ia' => env('IA_URL'),
+        'reportes' => env('REPORTES_URL'),
+        'clave' => env('SERVICIOS_CLAVE'),
+        'timeout' => (float) env('MICROSERVICIOS_TIMEOUT', 8),
+    ],
 ];

@@ -39,6 +39,12 @@
         @endforeach
       </nav>
       <div class="sidebar-footer">
+        @if ($menu->has('asistente') && $iaConfigurada)
+          <div class="ai-status" title="Microservicio de IA">
+            <div class="ai-dot" @unless ($estadoIa) style="background:var(--danger)" @endunless></div>
+            <div><b>{{ $estadoIa ? 'AI Engine Online' : 'AI Engine Offline' }}</b><span>RAG + NLP + Log Intelligence</span></div>
+          </div>
+        @endif
         <form method="POST" action="{{ route('logout') }}" class="sidebar-logout">
           @csrf
           <button type="submit" class="nav-item"><i data-lucide="log-out"></i><span>Cerrar sesión</span></button>
@@ -63,6 +69,9 @@
           </div>
           <div id="searchResults" class="search-results hidden"></div>
         </div>
+        @if ($menu->has('asistente'))
+          <a class="ai-button" id="openAI" href="{{ route('asistente.index') }}"><i data-lucide="sparkles"></i><span>Asistente IA</span></a>
+        @endif
         <div style="position:relative">
           <button class="icon-btn" id="notifBtn" title="Notificaciones" aria-label="Notificaciones" data-url="{{ route('notificaciones.resumen') }}" data-ultima="{{ $notificacionesHeader->max('id') ?? 0 }}"><i data-lucide="bell"></i>@if ($notificacionesNoLeidas > 0)<span class="badge-dot badge-count" data-notif-count>{{ $notificacionesNoLeidas > 99 ? '99+' : $notificacionesNoLeidas }}</span>@else<span class="badge-dot badge-count" data-notif-count hidden></span>@endif</button>
           <div id="notifDropdown" class="dropdown-panel notif-dropdown hidden">
@@ -108,6 +117,7 @@
 
   @stack('templates')
   <script src="{{ asset('js/servicecloud.js') }}?v={{ filemtime(public_path('js/servicecloud.js')) }}"></script>
+  <script src="{{ asset('js/servicecloud-ia.js') }}?v={{ filemtime(public_path('js/servicecloud-ia.js')) }}"></script>
   @stack('scripts')
 </body>
 </html>

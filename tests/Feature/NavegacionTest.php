@@ -15,12 +15,12 @@ class NavegacionTest extends TestCase
         return $this->actingAs(Usuario::sinFiltroOrganizacion()->where('email', $email)->firstOrFail());
     }
 
-    public function test_admin_saas_ve_los_16_modulos_y_todos_responden(): void
+    public function test_admin_saas_ve_los_18_modulos_y_todos_responden(): void
     {
         $this->como('admin@servicecloud.ai');
 
         $respuesta = $this->get('/')->assertOk();
-        $this->assertCount(16, config('servicecloud.menu'));
+        $this->assertCount(18, config('servicecloud.menu'));
         foreach (config('servicecloud.menu') as $item) {
             $respuesta->assertSee('title="'.$item['etiqueta'].'"', false);
             $this->get(route($item['ruta']))->assertOk();

@@ -246,7 +246,27 @@
     @else
       {{-- Ficha del caso para el técnico y la gestión --}}
       <aside class="card ai-panel ticket-ai" id="fichaCaso">
-        <div class="ai-label"><i data-lucide="clipboard-list"></i> Ficha del caso</div>
+        @if (app(App\Services\Microservicios\IaCliente::class)->configurado())
+          {{-- Panel IA: se carga por fetch desde el microservicio para no frenar la página --}}
+          <div id="panelIa" data-url="{{ route('tickets.ia', $ticket) }}" data-url-articulo="{{ route('conocimiento.show', '__ID__') }}">
+            <div class="ai-label"><i data-lucide="brain-circuit"></i> AI Classification
+              <button class="icon-btn" type="button" id="reanalizarIa" title="Volver a analizar" aria-label="Volver a analizar" style="margin-left:auto"><i data-lucide="refresh-cw"></i></button>
+            </div>
+            <div id="panelIaCuerpo"></div>
+            @can('update', $ticket)
+              <form method="POST" action="{{ route('tickets.ia.aplicar', $ticket) }}" data-ajax>
+                @csrf
+                <button class="btn btn-primary" style="width:100%;margin-bottom:8px" type="submit" id="applyAI"><i data-lucide="wand-sparkles"></i> Aplicar recomendación</button>
+              </form>
+            @endcan
+            @can('modulo', 'asistente')
+              <a class="btn btn-secondary" style="width:100%" id="askAI" href="{{ route('asistente.index', ['pregunta' => 'Analiza el ticket '.$ticket->codigo.' y dame las causas más probables.']) }}"><i data-lucide="bot"></i> Preguntar a la IA</a>
+            @endcan
+          </div>
+          <div class="card-title" style="margin-top:20px"><h3>Ficha del caso</h3><span>SLA y datos</span></div>
+        @else
+          <div class="ai-label"><i data-lucide="clipboard-list"></i> Ficha del caso</div>
+        @endif
         <div class="ai-class"><span>Prioridad</span><b class="prioridad-{{ $ticket->prioridad->value }}">{{ $ticket->prioridad->label() }}</b></div>
         <div class="ai-class"><span>Impacto · Urgencia</span><b>{{ $ticket->impacto->label() }} · {{ $ticket->urgencia->label() }}</b></div>
         <div class="ai-class"><span>Política SLA</span><b>{{ $ticket->sla?->regla?->politica?->nombre ?? 'Sin política' }}{{ $ticket->sla?->regla ? ' · '.$ticket->sla->regla->horario_servicio->label() : '' }}</b></div>

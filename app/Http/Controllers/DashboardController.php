@@ -8,6 +8,7 @@ use App\Models\Ticket;
 use App\Models\Usuario;
 use App\Services\DashboardService;
 use App\Services\FlujoTicket;
+use App\Services\Microservicios\IaCliente;
 use App\Services\SlaService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
@@ -18,7 +19,7 @@ class DashboardController extends Controller
     /** Segundos que se reutilizan las métricas (fase 6: 60 s por alcance). */
     public const CACHE_SEGUNDOS = 60;
 
-    public function __invoke(Request $request, DashboardService $dashboard, FlujoTicket $flujo, SlaService $sla): View
+    public function __invoke(Request $request, DashboardService $dashboard, FlujoTicket $flujo, SlaService $sla, IaCliente $ia): View
     {
         /** @var Usuario $usuario */
         $usuario = $request->user();
@@ -57,7 +58,10 @@ class DashboardController extends Controller
                 ->map(fn (Ticket $t) => ['ticket' => $t, 'sla' => $sla->estadoSla($t), 'paso' => $flujo->siguientePaso($t, $usuario)]);
         }
 
-        return view('dashboard', $datos + ['cola' => $cola]);
+        // ServiceCloud AI Insights: solo si el microservicio de IA responde (estado() cachea también las caídas)
+        $metricasIa = $ia->estado() ? $ia->metricas($usuario) : null;
+
+        return view('dashboard', $datos + ['cola' => $cola, 'ia' => $metricasIa]);
     }
 
     /** Solo crea y sigue sus propios tickets (no atiende ni gestiona). */

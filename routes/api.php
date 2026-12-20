@@ -14,7 +14,10 @@ Route::prefix('v1')->name('api.')->group(function () {
 
     Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () {
         Route::delete('/token', [TokenController::class, 'destroy'])->name('token.destroy');
+        // También es el endpoint de introspección de tokens para los microservicios de IA y Reportes
         Route::get('/yo', fn (Request $request) => [
+            'id' => $request->user()->id,
+            'organizacion_id' => $request->user()->organizacion_id,
             'nombre' => $request->user()->nombre,
             'email' => $request->user()->email,
             'rol' => $request->user()->rolPrincipal()?->value,

@@ -8,6 +8,7 @@ use App\Http\Controllers\ConfiguracionController;
 use App\Http\Controllers\ConocimientoController;
 use App\Http\Controllers\ContratoController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\IaController;
 use App\Http\Controllers\IncidenciaController;
 use App\Http\Controllers\NotificacionController;
 use App\Http\Controllers\OrganizacionController;
@@ -85,6 +86,23 @@ Route::middleware('auth')->group(function () {
     // Base de conocimiento
     Route::middleware("can:modulo,'conocimiento'")->group(function () {
         Route::resource('conocimiento', ConocimientoController::class)->parameters(['conocimiento' => 'articulo']);
+    });
+
+    // Inteligencia artificial (delegan en el microservicio de IA)
+    Route::controller(IaController::class)->group(function () {
+        Route::middleware("can:modulo,'asistente'")->group(function () {
+            Route::get('/asistente', 'asistente')->name('asistente.index');
+            Route::post('/asistente/mensajes', 'mensaje')->middleware('throttle:60,1')->name('asistente.mensaje');
+        });
+        Route::middleware("can:modulo,'logs'")->group(function () {
+            Route::get('/logs', 'logs')->name('logs.index');
+            Route::post('/logs/analizar', 'analizarLogs')->middleware('throttle:30,1')->name('logs.analizar');
+        });
+        Route::middleware("can:modulo,'tickets'")->group(function () {
+            Route::get('/tickets/{ticket}/ia', 'analisisTicket')->name('tickets.ia');
+            Route::post('/tickets/{ticket}/ia/aplicar', 'aplicarRecomendacion')->name('tickets.ia.aplicar');
+        });
+        Route::get('/conocimiento-ia/buscar', 'buscarConocimiento')->middleware("can:modulo,'conocimiento'")->name('conocimiento.ia');
     });
 
     // Notificaciones (cada usuario las suyas)

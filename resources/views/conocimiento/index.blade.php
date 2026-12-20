@@ -12,7 +12,11 @@
     <input type="hidden" name="categoria" value="{{ $categoria }}" />
     <input class="field grow" type="search" id="kbSearch" name="q" value="{{ $q }}" placeholder="Buscar procedimientos, errores, soluciones..." />
     <button class="btn btn-secondary" type="submit" id="kbBuscar"><i data-lucide="search"></i> Buscar</button>
+    @if (app(App\Services\Microservicios\IaCliente::class)->configurado())
+      <button class="btn btn-secondary" type="button" id="kbRag" data-url="{{ route('conocimiento.ia') }}" data-url-articulo="{{ route('conocimiento.show', '__ID__') }}"><i data-lucide="sparkles"></i> Buscar con IA</button>
+    @endif
   </form>
+  <section class="card kb-ia-resultados" id="kbIaResultados" hidden></section>
 
   <div class="kb-cats">
     @foreach (App\Http\Controllers\ConocimientoController::CHIPS as $chip)

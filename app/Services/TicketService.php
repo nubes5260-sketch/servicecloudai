@@ -83,6 +83,9 @@ class TicketService
             $this->notificaciones->notificar($ticket->solicitante_id, 'Registramos tu ticket', "{$autor->nombre} registró {$ticket->codigo} a tu nombre: {$ticket->titulo}", TipoNotificacion::Ticket, $ticket);
         }
 
+        // La IA clasifica el ticket después de responder al usuario (no retrasa el alta)
+        app(AsistenciaIa::class)->programarClasificacion($ticket, $autor);
+
         return $ticket->refresh();
     }
 
@@ -133,7 +136,8 @@ class TicketService
         });
     }
 
-    public function cambiarPrioridad(Ticket $ticket, Prioridad $prioridad, Usuario $usuario, string $motivo = ''): void
+    /** @param  Usuario|null  $usuario  null = cambio automático (p. ej. prioridad sugerida por la IA) */
+    public function cambiarPrioridad(Ticket $ticket, Prioridad $prioridad, ?Usuario $usuario, string $motivo = ''): void
     {
         $anterior = $ticket->prioridad;
         $ticket->prioridad = $prioridad;

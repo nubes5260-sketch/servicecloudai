@@ -48,6 +48,9 @@ class ConfiguracionController extends Controller
         $datos = $request->validate([
             'email_activo' => $booleano, 'push_activo' => $booleano, 'in_app_activo' => $booleano,
             'asignacion_automatica' => $organizacion ? ['sometimes', 'boolean'] : ['prohibited'],
+            'clasificacion_automatica' => $organizacion ? ['sometimes', 'boolean'] : ['prohibited'],
+            'prioridad_automatica' => $organizacion ? ['sometimes', 'boolean'] : ['prohibited'],
+            'rag_habilitado' => $organizacion ? ['sometimes', 'boolean'] : ['prohibited'],
             'carga_maxima' => $organizacion ? ['sometimes', 'integer', 'min:1', 'max:50'] : ['prohibited'],
             'politica_sla_defecto_id' => $organizacion
                 ? ['nullable', 'integer', Rule::exists('politicas_sla', 'id')->where('organizacion_id', $organizacion->id)]
@@ -61,6 +64,9 @@ class ConfiguracionController extends Controller
         if ($organizacion) {
             $config = ConfiguracionOrganizacion::firstOrCreate(['organizacion_id' => $organizacion->id]);
             $config->update([
+                'clasificacion_automatica' => (bool) ($datos['clasificacion_automatica'] ?? $config->clasificacion_automatica ?? true),
+                'prioridad_automatica' => (bool) ($datos['prioridad_automatica'] ?? $config->prioridad_automatica ?? false),
+                'rag_habilitado' => (bool) ($datos['rag_habilitado'] ?? $config->rag_habilitado ?? true),
                 'configuracion' => array_merge($config->configuracion ?? [], [
                     'politica_sla_defecto_id' => $datos['politica_sla_defecto_id'] ?? null,
                     'asignacion_automatica' => (bool) ($datos['asignacion_automatica'] ?? $config->configuracion['asignacion_automatica'] ?? true),

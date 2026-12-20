@@ -34,5 +34,9 @@
         <env name="PULSE_ENABLED" value="false"/>
         <env name="TELESCOPE_ENABLED" value="false"/>
         <env name="NIGHTWATCH_ENABLED" value="false"/>
+        <!-- Microservicios apagados por defecto: las pruebas que los usan configuran la URL y usan Http::fake -->
+        <env name="IA_URL" value="" force="true"/>
+        <env name="REPORTES_URL" value="" force="true"/>
+        <env name="SERVICIOS_CLAVE" value="clave-de-pruebas" force="true"/>
     </php>
 </phpunit>

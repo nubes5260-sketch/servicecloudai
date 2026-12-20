@@ -27,6 +27,15 @@
 
       @if ($config)
         <div class="card settings-card">
+          <div class="card-title"><h3>Inteligencia artificial</h3><span>Automatización</span></div>
+          <x-setting-row titulo="Clasificación automática" texto="Clasifica nuevos tickets con NLP y asigna la categoría sugerida si falta." nombre="clasificacion_automatica" :activo="$config->clasificacion_automatica ?? true" />
+          <x-setting-row titulo="Priorización inteligente" texto="Aplica la prioridad sugerida según impacto y urgencia detectados." nombre="prioridad_automatica" :activo="$config->prioridad_automatica ?? false" />
+          <x-setting-row titulo="RAG conectado" texto="Consulta la base de conocimiento para sugerir soluciones." nombre="rag_habilitado" :activo="$config->rag_habilitado ?? true" />
+        </div>
+      @endif
+
+      @if ($config)
+        <div class="card settings-card">
           <div class="card-title"><h3>Atención y asignación</h3><span>{{ $organizacion->razon_social }}</span></div>
           <x-setting-row titulo="Asignación automática por carga" texto="Cada ticket nuevo se asigna al técnico con menos tickets activos. El supervisor puede reasignarlo." nombre="asignacion_automatica" :activo="$config->configuracion['asignacion_automatica'] ?? true" />
           <div class="settings-row">

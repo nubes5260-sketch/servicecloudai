@@ -135,7 +135,7 @@
         if (r.data?.mensaje) scToast(r.data.mensaje, r.data.detalle || '');
         if (r.data?.recargar) window.location.reload();
       } else {
-        scToast('No se pudo guardar', r.data?.message || (r.status === 403 ? 'No tienes permiso para esta acción.' : 'Inténtalo nuevamente.'), 'error');
+        scToast('No se pudo guardar', r.data?.message || r.data?.mensaje || (r.status === 403 ? 'No tienes permiso para esta acción.' : 'Inténtalo nuevamente.'), 'error');
       }
     } catch (err) {
       scToast('Error de conexión', 'No se pudo contactar al servidor.', 'error');
