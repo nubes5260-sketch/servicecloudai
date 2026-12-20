@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\TiempoRespuesta;
 use App\Services\Microservicios\MicroservicioNoDisponible;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -14,6 +15,7 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        $middleware->append(TiempoRespuesta::class);
         // Detrás del balanceador de cada nube: confiar en X-Forwarded-* (TRUSTED_PROXIES=* o lista de IPs/CIDR)
         $proxies = env('TRUSTED_PROXIES');
         if ($proxies) {

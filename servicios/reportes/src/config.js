@@ -3,6 +3,8 @@ const env = process.env;
 
 export const config = {
   puerto: Number(env.PORT || 3000),
+  // En Railway: HOST=:: (red privada IPv6)
+  host: env.HOST || '0.0.0.0',
   baseDatos: env.DATABASE_URL
     ? { connectionString: env.DATABASE_URL }
     : {

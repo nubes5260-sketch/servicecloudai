@@ -2,9 +2,9 @@
 
 Plataforma SaaS multi-organización de **IT Service Management** (mesa de ayuda): tickets con SLA, asignación automática por carga, incidencias, problemas, solicitudes, activos, servicios, contratos y base de conocimiento.
 
-> **Primer avance (semana 6).** Este repositorio contiene lo que pide la guía para la Unidad I: la aplicación web completa, su base de datos y la API REST inicial. La inteligencia artificial (clasificar tickets y sugerir soluciones desde la base de conocimiento) se integrará en la Unidad II; el esquema de la base ya incluye sus tablas, vacías por ahora.
+> **Unidad II.** La IA (clasificación de tickets, sugerencias desde la base de conocimiento con RAG, análisis de logs y asistente) se agregó como **microservicios**: API Core (Laravel), API de IA (Python) y API de Reportes (Node.js) detrás de un API Gateway (Nginx), desplegables en Hostinger, Google Cloud, AWS y Railway para comparar su rendimiento (`docs/DESPLIEGUE-MULTINUBE.md`).
 
-Proyecto #9 del curso de Nubes (UNS). Laravel 13 · PHP 8.4 · PostgreSQL 17 · Blade + JavaScript vanilla · Docker.
+Proyecto #9 del curso de Nubes (UNS). Laravel 13 · PHP 8.4 · PostgreSQL 17 · Blade + JavaScript vanilla · Python 3.12 (FastAPI, scikit-learn) · Node.js 22 (Express) · Nginx · Docker.
 
 ## Requisitos
 
@@ -24,7 +24,10 @@ docker compose exec app php artisan migrate:fresh --seed
 
 | Servicio | URL |
 |---|---|
-| Aplicación | http://localhost:8000 |
+| Aplicación (directo al Core) | http://localhost:8000 |
+| API Gateway (Core + IA + Reportes) | http://localhost:8080 |
+| API de IA (Swagger) | http://localhost:8001/api/ia/docs |
+| API de Reportes | http://localhost:8002/api/reportes/salud |
 | pgAdmin | http://localhost:5050 (`admin@servicecloud.ai` / `admin`) |
 | PostgreSQL | `localhost:5432` (`servicecloud` / `secret`, bases `servicecloud_ai` y `servicecloud_ai_test`) |
 
@@ -53,8 +56,10 @@ Todo se ejecuta dentro de los contenedores:
 |---|---|
 | Encender / apagar | `docker compose up -d` / `docker compose stop` |
 | Reconstruir la base con datos demo | `docker compose exec app php artisan migrate:fresh --seed` |
-| Tests (142, contra `servicecloud_ai_test`) | `docker compose exec app php artisan test` |
+| Tests (159, contra `servicecloud_ai_test`) | `docker compose exec app php artisan test` |
 | Formato PSR-12 | `docker compose exec -u root app ./vendor/bin/pint` |
+| Tests de los microservicios | `docker compose exec -T ia python -m pytest -q` · `docker compose exec -T reportes npm test` |
+| Comparar nubes (k6) | `docs/DESPLIEGUE-MULTINUBE.md`, sección 8 |
 | Revisar SLA a mano | `docker compose exec app php artisan sla:revisar` |
 | Agregar un paquete | `docker compose exec -u root app sh -c "composer require vendor/paquete && chown -R www-data:www-data vendor"` |
 | Logs | `docker compose logs app --tail=100` |
@@ -101,6 +106,7 @@ PostgreSQL 17 con un esquema normalizado de 46 tablas, multi-tenant, con FK comp
 | Local (virtualizado con Docker) | `compose.yaml` (ver Instalación) |
 | Servidor con Docker (VPS) | `compose.prod.yaml` + `compose.https.yaml` (HTTPS con Caddy) y `.env` creado desde `.env.produccion.example` |
 | Máquina virtual de Google Compute Engine | Los mismos archivos que el VPS |
+| **Microservicios en Hostinger, Google Cloud, AWS y Railway** | `compose.prod.yaml` + `compose.microservicios.yaml` (VMs) o `railway.json` por servicio — guía `docs/DESPLIEGUE-MULTINUBE.md` |
 
 ```bash
 docker build --target production -t servicecloudai:prod .
@@ -118,8 +124,8 @@ docker compose -f compose.prod.yaml exec app php artisan migrate:fresh --seed --
 
 ## Arquitectura
 
-- **Monolito modular:** cada módulo tiene su controlador, Form Request, Policy y servicio de dominio en `app/Services`. La lógica no vive en las vistas, así que cada servicio puede separarse después detrás de la API.
-- **API REST versionada** (`/api/v1`) con token: es el contrato para futuros clientes y servicios.
+- **Microservicios:** API Core (Laravel: web, tickets, SLA, `/api/v1`), API de IA (`servicios/ia`, Python/FastAPI: NLP, RAG, logs, asistente) y API de Reportes (`servicios/reportes`, Node.js/Express: reportes, KPIs, latencia de BD), detrás de un API Gateway (`servicios/gateway`, Nginx). Se autentican entre sí con una clave compartida y propagan el contexto del usuario; si la IA o Reportes caen, el Core sigue funcionando.
+- **API REST versionada** (`/api/v1`, `/api/ia/v1`, `/api/reportes/v1`) con el mismo token Bearer: `docs/API.md`.
 - **Contenedores sin estado:** la sesión, la caché y la cola van en la base de datos; los adjuntos, en un volumen. El programador de tareas corre en su propio contenedor (`scheduler`).
 - **Multi-tenant en la base:** cada registro pertenece a una organización y las FK compuestas impiden mezclar datos entre organizaciones.
 
@@ -133,6 +139,9 @@ app/Http/Requests/        Validación (FormularioTenant valida relaciones de la 
 app/Policies/             Permisos por rol
 app/Services/             Tickets, SLA, asignaciones, notificaciones, reportes, dashboard
 database/sql/             Esquema v2 (46 tablas) cargado por una migración
+servicios/ia/             Microservicio de IA (Python 3.12, FastAPI, scikit-learn)
+servicios/reportes/       Microservicio de Reportes (Node.js 22, Express)
+servicios/gateway/        API Gateway (Nginx)
 database/seeders/         Datos demo sintéticos
 resources/views/          Vistas Blade
 public/css, public/js     Estilos y JavaScript vanilla

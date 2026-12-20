@@ -2,7 +2,7 @@ import { config } from './config.js';
 import { pool } from './db.js';
 import { crearApp } from './servidor.js';
 
-const servidor = crearApp().listen(config.puerto, '0.0.0.0', () => {
+const servidor = crearApp().listen(config.puerto, config.host, () => {
   console.log(`ServiceCloud Reportes escuchando en el puerto ${config.puerto}`);
 });
 servidor.keepAliveTimeout = 65000; // mayor que el keepalive del gateway

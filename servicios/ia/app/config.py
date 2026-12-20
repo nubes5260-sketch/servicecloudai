@@ -34,7 +34,7 @@ class Config:
     cache_token_segundos: int = int(os.getenv("CACHE_TOKEN_SEGUNDOS", "60"))
     zona_horaria: str = os.getenv("APP_TIMEZONE", "America/Lima")
     # Reindexación periódica de la base de conocimiento (RAG)
-    rag_revision_segundos: int = int(os.getenv("RAG_REVISION_SEGUNDOS", "300"))
+    rag_revision_segundos: int = int(os.getenv("RAG_REVISION_SEGUNDOS", "60"))
     reentrenar_segundos: int = int(os.getenv("IA_REENTRENAR_SEGUNDOS", "1800"))
     # LLM opcional: si hay clave, el asistente redacta con Claude; si no, responde el motor local
     llm_activo: bool = _bool(os.getenv("IA_LLM_ACTIVO"), defecto=bool(os.getenv("ANTHROPIC_API_KEY")))

@@ -31,3 +31,6 @@ Thumbs.db
 servicios/**/node_modules/
 __pycache__/
 .pytest_cache/
+
+# Corridas locales de k6 (las de cada nube sí se versionan para el informe)
+docs/pruebas/resultados/local_*

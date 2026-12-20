@@ -184,4 +184,5 @@ def asistente_mensaje(datos: MensajeAsistente, ctx: Contexto = Depends(contexto_
 
 @app.get("/api/ia/v1/metricas")
 def metricas(ctx: Contexto = Depends(contexto_usuario)):
+    exigir_operacion(ctx)
     return servicio.metricas(ctx)

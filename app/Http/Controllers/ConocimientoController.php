@@ -80,6 +80,7 @@ class ConocimientoController extends Controller
         });
 
         app(AsistenciaIa::class)->programarReindexacion($usuario);
+
         return $this->guardado(route('conocimiento.show', $articulo), $articulo->estado === EstadoArticulo::Publicado
             ? ['Artículo publicado', "{$articulo->codigo} ya está disponible en la base de conocimiento."]
             : ['Borrador guardado', "{$articulo->codigo} quedó como borrador para revisión."]);
@@ -107,6 +108,7 @@ class ConocimientoController extends Controller
         });
 
         app(AsistenciaIa::class)->programarReindexacion($request->user());
+
         return $this->guardado(route('conocimiento.show', $articulo), ['Artículo actualizado', "{$articulo->codigo}: cambios guardados."]);
     }
 

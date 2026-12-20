@@ -1,0 +1,14 @@
+# ServiceCloud AI — HTTPS con microservicios: Caddy reenvía al gateway en lugar de a la app.
+#
+#   docker compose -f compose.prod.yaml -f compose.microservicios.yaml \
+#     -f compose.https.yaml -f compose.microservicios-https.yaml up -d --build
+#
+# En el .env: GATEWAY_PORT=127.0.0.1:8080 (el gateway ya no se publica; lo atiende Caddy en 80/443).
+
+services:
+  caddy:
+    environment:
+      CADDY_UPSTREAM: gateway:80
+    depends_on:
+      gateway:
+        condition: service_started
