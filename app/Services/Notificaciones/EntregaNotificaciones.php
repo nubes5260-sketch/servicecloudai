@@ -60,7 +60,7 @@ class EntregaNotificaciones
                 return;
             }
             $this->intentar($notificacion, 'whatsapp', $numero,
-                fn () => $this->whatsapp->enviar($numero, $notificacion->titulo, $notificacion->mensaje, $enlace));
+                fn () => $this->whatsapp->enviar($numero, $notificacion->titulo, $notificacion->mensaje, $enlace, $notificacion->ticket?->codigo));
         }
     }
 

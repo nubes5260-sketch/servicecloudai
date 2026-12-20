@@ -29,7 +29,7 @@ class NotificacionesExternasYCierreTest extends TestCase
 {
     use ActuaComo, RefreshDatabase;
 
-    /** Respuesta simulada de Twilio; cada test puede cambiarla. */
+    /** Respuesta simulada del proveedor de WhatsApp (Twilio o Meta); cada test puede cambiarla. */
     private array $twilio = [['sid' => 'SMprueba123'], 201];
 
     protected function setUp(): void
@@ -105,6 +105,83 @@ class NotificacionesExternasYCierreTest extends TestCase
 
         Mail::assertSent(NotificacionPorCorreo::class);
         Http::assertNothingSent();
+    }
+
+    public function test_con_plantilla_se_envian_solo_las_variables_configuradas(): void
+    {
+        config([
+            'services.twilio.plantilla' => 'HXplantilla123',
+            'services.twilio.plantilla_variables' => 'asunto, fecha',
+        ]);
+        $this->usuario('lucia.vega@andesmarket.pe')->update(['telefono' => '987654321']);
+
+        $this->como('maria.pena@andesmarket.pe')->post('/tickets/TKT-2026-00010/comentarios', ['contenido' => "Hola\ncon salto"])->assertRedirect();
+
+        Http::assertSent(function (PeticionHttp $peticion) {
+            $variables = json_decode($peticion['ContentVariables'], true);
+
+            return $peticion['ContentSid'] === 'HXplantilla123'
+                && ! isset($peticion['Body'])
+                && array_keys($variables) === [1, 2]   // json_decode convierte "1" y "2" en enteros
+                && $variables['1'] === 'TKT-2026-00010 · Nuevo mensaje en tu ticket'
+                && preg_match('#^\d{2}/\d{2}/\d{4} \d{2}:\d{2}$#', $variables['2']) === 1;
+        });
+    }
+
+    public function test_con_meta_sale_el_texto_completo_o_la_plantilla(): void
+    {
+        config([
+            'servicecloud.notificaciones.whatsapp' => 'meta',
+            'services.whatsapp_meta.token' => 'EAAprueba',
+            'services.whatsapp_meta.telefono_id' => '1234567890',
+        ]);
+        $this->twilio = [['messages' => [['id' => 'wamid.prueba']]], 200];
+        $this->usuario('lucia.vega@andesmarket.pe')->update(['telefono' => '987654321']);
+
+        $this->como('maria.pena@andesmarket.pe')->post('/tickets/TKT-2026-00010/comentarios', ['contenido' => 'Hola'])->assertRedirect();
+
+        Http::assertSent(fn (PeticionHttp $peticion) => $peticion->url() === 'https://graph.facebook.com/v25.0/1234567890/messages'
+            && $peticion->hasHeader('Authorization', 'Bearer EAAprueba')
+            && $peticion['to'] === '51987654321'
+            && $peticion['type'] === 'text'
+            && str_contains($peticion['text']['body'], 'Nuevo mensaje en tu ticket'));
+        $this->assertSame('wamid.prueba', EntregaNotificacion::where('canal', 'whatsapp')->latest('id')->value('proveedor_id'));
+
+        // Con plantilla aprobada: nombre, idioma y las variables en orden
+        config(['services.whatsapp_meta.plantilla' => 'aviso_ticket', 'services.whatsapp_meta.plantilla_variables' => 'asunto,mensaje']);
+        $this->como('maria.pena@andesmarket.pe')->post('/tickets/TKT-2026-00010/comentarios', ['contenido' => 'Otra vez'])->assertRedirect();
+
+        Http::assertSent(fn (PeticionHttp $peticion) => ($peticion['type'] ?? null) === 'template'
+            && $peticion['template']['name'] === 'aviso_ticket'
+            && $peticion['template']['language']['code'] === 'es'
+            && $peticion['template']['components'][0]['parameters'][0]['text'] === 'TKT-2026-00010 · Nuevo mensaje en tu ticket'
+            && count($peticion['template']['components'][0]['parameters']) === 2);
+    }
+
+    public function test_si_meta_rechaza_el_envio_queda_el_motivo(): void
+    {
+        config([
+            'servicecloud.notificaciones.whatsapp' => 'meta',
+            'services.whatsapp_meta.token' => 'EAAprueba',
+            'services.whatsapp_meta.telefono_id' => '1234567890',
+        ]);
+        $this->twilio = [['error' => ['message' => '(#131030) Recipient phone number not in allowed list', 'code' => 131030]], 400];
+        $this->usuario('lucia.vega@andesmarket.pe')->update(['telefono' => '987654321']);
+
+        $this->como('maria.pena@andesmarket.pe')->post('/tickets/TKT-2026-00010/comentarios', ['contenido' => 'Hola'])->assertRedirect();
+
+        $fallida = EntregaNotificacion::where('canal', 'whatsapp')->latest('id')->first();
+        $this->assertSame('fallida', $fallida->estado);
+        $this->assertStringContainsString('Meta 400: (#131030) Recipient phone number not in allowed list', $fallida->detalle);
+    }
+
+    public function test_variables_de_plantilla_sin_saltos_de_linea_y_campo_invalido(): void
+    {
+        $this->assertSame(['1' => 'Uno dos', '2' => 'ServiceCloud AI'], CanalWhatsapp::variablesPlantilla('mensaje,codigo', 'T', "Uno\n\n dos", 'http://x'));
+        $this->assertSame([], CanalWhatsapp::variablesPlantilla('', 'T', 'M', 'http://x'));
+
+        $this->expectException(\RuntimeException::class);
+        CanalWhatsapp::variablesPlantilla('titulo,otro', 'T', 'M', 'http://x');
     }
 
     public function test_si_el_proveedor_falla_queda_registrado_y_el_sistema_sigue(): void

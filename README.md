@@ -77,7 +77,7 @@ Todo se ejecuta dentro de los contenedores:
 4. El técnico lo resuelve y el **solicitante confirma** la solución, o lo reabre si sigue fallando. Si no responde, recibe un recordatorio y el ticket se **cierra solo a las 72 horas** (plazo configurable por organización en Configuración; 0 lo desactiva).
 5. El **supervisor** ve la carga del equipo, reasigna, gestiona incidencias, problemas y SLA, y consulta dashboard y reportes.
 
-Cada paso notifica en la campana y, según las preferencias de cada usuario (Configuración > Notificaciones), también **por correo y por WhatsApp** a su celular. El correo no tiene límite; WhatsApp tiene una cuota mensual por plan (100 / 400 / 1,000) porque cada mensaje tiene costo. Configuración en `.env`: `MAIL_*` para el correo y `NOTIFICACIONES_WHATSAPP` (`log`, `twilio` o `desactivado`) con `TWILIO_*` para WhatsApp. En desarrollo los correos llegan a Mailpit y los WhatsApp se escriben en el log. Cada envío queda en la tabla `entregas_notificaciones`.
+Cada paso notifica en la campana y, según las preferencias de cada usuario (Configuración > Notificaciones), también **por correo y por WhatsApp** a su celular. El correo no tiene límite; WhatsApp tiene una cuota mensual por plan (100 / 400 / 1,000) porque cada mensaje tiene costo. Configuración en `.env`: `MAIL_*` para el correo y `NOTIFICACIONES_WHATSAPP` (`log`, `meta`, `twilio` o `desactivado`) con `META_WHATSAPP_*` (WhatsApp Cloud API de Meta; su número de prueba es gratis para 5 celulares) o `TWILIO_*`. En desarrollo los correos llegan a Mailpit y los WhatsApp se escriben en el log. Cada envío queda en la tabla `entregas_notificaciones`.
 
 ## Planes y suscripciones
 

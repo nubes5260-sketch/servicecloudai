@@ -22,13 +22,27 @@ return [
         'key' => env('RESEND_API_KEY'),
     ],
 
+    // WhatsApp Cloud API de Meta (developers.facebook.com → app → WhatsApp → API Setup). Con META_WHATSAPP_TEMPLATE
+    // se envía esa plantilla aprobada; META_WHATSAPP_TEMPLATE_VARIABLES dice qué dato va en {{1}}, {{2}}… (mismos campos que Twilio).
+    'whatsapp_meta' => [
+        'token' => env('META_WHATSAPP_TOKEN'),
+        'telefono_id' => env('META_WHATSAPP_PHONE_NUMBER_ID'),
+        'version' => env('META_WHATSAPP_API_VERSION', 'v25.0'),
+        'plantilla' => env('META_WHATSAPP_TEMPLATE'),
+        'idioma' => env('META_WHATSAPP_TEMPLATE_LANG', 'es'),
+        'plantilla_variables' => env('META_WHATSAPP_TEMPLATE_VARIABLES', ''),
+        'timeout' => (float) env('META_WHATSAPP_TIMEOUT', 10),
+    ],
+
     // WhatsApp por Twilio (sandbox para pruebas; en producción, número aprobado por Meta).
-    // Con TWILIO_WHATSAPP_CONTENT_SID se envía la plantilla aprobada con {{1}} título, {{2}} mensaje y {{3}} enlace.
+    // Con TWILIO_WHATSAPP_CONTENT_SID se envía esa plantilla; TWILIO_WHATSAPP_CONTENT_VARIABLES dice qué dato va en
+    // {{1}}, {{2}}…: titulo, mensaje, enlace, codigo, asunto (código · título), fecha o sistema.
     'twilio' => [
         'sid' => env('TWILIO_ACCOUNT_SID'),
         'token' => env('TWILIO_AUTH_TOKEN'),
         'whatsapp_desde' => env('TWILIO_WHATSAPP_FROM', '+14155238886'),
         'plantilla' => env('TWILIO_WHATSAPP_CONTENT_SID'),
+        'plantilla_variables' => env('TWILIO_WHATSAPP_CONTENT_VARIABLES', 'titulo,mensaje,enlace'),
         'timeout' => (float) env('TWILIO_TIMEOUT', 10),
     ],
 

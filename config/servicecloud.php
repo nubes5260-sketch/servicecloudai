@@ -140,7 +140,7 @@ return [
     /*
     | Notificaciones fuera de la app (observación del docente, 20/12/2026): cada aviso de la campana
     | también sale por correo (Laravel Mail, ver MAIL_*) y por WhatsApp al usuarios.telefono.
-    | whatsapp: log (solo escribe en el log; desarrollo), twilio (API de Twilio) o desactivado.
+    | whatsapp: log (solo escribe en el log; desarrollo), meta (WhatsApp Cloud API), twilio (API de Twilio) o desactivado.
     | Los números de 9 dígitos se asumen peruanos (+51).
     */
     'notificaciones' => [
