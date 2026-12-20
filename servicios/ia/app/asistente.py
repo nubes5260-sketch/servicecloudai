@@ -155,6 +155,22 @@ def historial(conversacion_id: int | None) -> list[dict]:
     return db.todos("SELECT rol, contenido FROM mensajes_ia WHERE conversacion_id = %s ORDER BY id DESC LIMIT 12", (conversacion_id,))[::-1]
 
 
+def _cuota_llm(organizacion_id: int | None) -> bool:
+    """El LLM solo redacta para los planes que lo incluyen (Enterprise) y hasta la cuota mensual
+    de respuestas generativas de la organización; fuera de eso responde el motor local."""
+    if organizacion_id is None:
+        return True
+    fila = db.uno("SELECT p.nombre FROM organizaciones o JOIN planes_saas p ON p.id = o.plan_id WHERE o.id = %s", (organizacion_id,))
+    if not fila or fila["nombre"] not in config.llm_planes:
+        return False
+    usadas = db.uno(
+        "SELECT count(*) AS n FROM mensajes_ia m JOIN conversaciones_ia c ON c.id = m.conversacion_id "
+        "WHERE c.organizacion_id = %s AND m.rol = 'assistant' AND m.modelo_id = %s AND m.creado_en >= date_trunc('month', now())",
+        (organizacion_id, servicio.asegurar_modelos()["generativo"]),
+    )["n"]
+    return usadas < config.llm_cuota_mensual
+
+
 def responder(contexto: Contexto, mensaje: str, conversacion_id: int | None = None) -> dict:
     mensaje = mensaje.strip()
     previo = historial(conversacion_id) if conversacion_id else []
@@ -179,7 +195,7 @@ def responder(contexto: Contexto, mensaje: str, conversacion_id: int | None = No
         local, ctx_llm, fuentes = _conocimiento(contexto, mensaje)
 
     respuesta, motor, tokens = local, "local", (None, None)
-    if ctx_llm and llm.disponible():
+    if ctx_llm and llm.disponible() and _cuota_llm(org_conversacion):
         generado = llm.responder(mensaje, ctx_llm, previo)
         if generado:
             respuesta, motor, tokens = generado[0], config.llm_modelo, (generado[1], generado[2])

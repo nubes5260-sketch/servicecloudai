@@ -8,6 +8,7 @@ use App\Models\Permiso;
 use App\Models\PlanSaas;
 use App\Models\PoliticaSla;
 use App\Models\Rol;
+use App\Support\CatalogoPlanes;
 use Illuminate\Database\Seeder;
 
 /**
@@ -45,17 +46,14 @@ class PlataformaSeeder extends Seeder
 
     private function planes(): void
     {
-        $planes = [
-            'Starter' => [25, 100, 500, ['Mesa de ayuda', 'Base de conocimiento', 'SLA estándar']],
-            'Business' => [150, 1000, 5000, ['Todo Starter', 'SLA personalizados', 'Reportes CSV', 'Asignación automática']],
-            'Enterprise' => [null, null, null, ['Todo Business', 'Usuarios y activos ilimitados', 'API REST', 'Soporte 24x7']],
-        ];
-        foreach ($planes as $nombre => [$usuarios, $activos, $tickets, $caracteristicas]) {
+        // Precios, límites y características: App\Support\CatalogoPlanes (fuente única)
+        foreach (CatalogoPlanes::PLANES as $nombre => $plan) {
             PlanSaas::where('nombre', $nombre)->update([
-                'limite_usuarios' => $usuarios,
-                'limite_activos' => $activos,
-                'limite_tickets' => $tickets,
-                'caracteristicas' => json_encode($caracteristicas, JSON_UNESCAPED_UNICODE),
+                'precio_mensual' => $plan['precio'],
+                'limite_usuarios' => $plan['usuarios'],
+                'limite_activos' => $plan['activos'],
+                'limite_tickets' => $plan['tickets'],
+                'caracteristicas' => json_encode($plan['caracteristicas'], JSON_UNESCAPED_UNICODE),
             ]);
         }
     }

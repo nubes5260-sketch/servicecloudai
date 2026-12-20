@@ -1,6 +1,6 @@
 @php
     $moduloActivo = $menu->search(fn ($item) => request()->routeIs($item['ruta'] === 'dashboard' ? 'dashboard' : \Illuminate\Support\Str::before($item['ruta'], '.').'.*'));
-    $tituloModulo = $moduloActivo ? $menu[$moduloActivo]['etiqueta'] : 'ServiceCloud AI';
+    $tituloModulo = $moduloActivo ? $menu[$moduloActivo]['etiqueta'] : ($tituloModulo ?? 'ServiceCloud AI');
 @endphp
 <!DOCTYPE html>
 <html lang="es">
@@ -12,6 +12,7 @@
   <title>@yield('titulo', $tituloModulo) — ServiceCloud AI</title>
   <link rel="stylesheet" href="{{ asset('css/servicecloud.css') }}?v={{ filemtime(public_path('css/servicecloud.css')) }}" />
   <link rel="stylesheet" href="{{ asset('css/servicecloud-claro.css') }}?v={{ filemtime(public_path('css/servicecloud-claro.css')) }}" />
+  @stack('estilos')
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
   <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js"></script>
 </head>
@@ -90,6 +91,9 @@
           <div id="profileDropdown" class="dropdown-panel profile-dropdown hidden">
             <div class="profile-drop-head"><b>{{ $usuarioActual->nombre }}</b><span>{{ $usuarioActual->rolPrincipal()?->label() }}@if ($usuarioActual->organizacion) · {{ $usuarioActual->organizacion->razon_social }}@endif</span></div>
             <a class="drop-action" href="{{ route('configuracion.index') }}"><i data-lucide="settings"></i> Configuración</a>
+            @can('gestionar-suscripcion')
+              <a class="drop-action" href="{{ route('suscripcion.index') }}"><i data-lucide="credit-card"></i> Plan y facturación</a>
+            @endcan
             <form method="POST" action="{{ route('logout') }}" class="inline-form">
               @csrf
               <button type="submit" class="drop-action"><i data-lucide="log-out"></i> Cerrar sesión</button>
@@ -98,6 +102,7 @@
         </div>
       </header>
       <main class="content" id="mainContent">
+        @include('partials.aviso-suscripcion')
         @yield('content')
       </main>
     </div>

@@ -38,6 +38,8 @@ class TicketService
 
     public function crear(array $datos, Usuario $autor): Ticket
     {
+        app(LimitesPlan::class)->verificar($datos['organizacion_id'] ?? null, 'tickets');
+
         $ticket = DB::transaction(function () use ($datos, $autor) {
             $impacto = Impacto::from($datos['impacto'] ?? 'medio');
             $urgencia = Urgencia::from($datos['urgencia'] ?? 'media');

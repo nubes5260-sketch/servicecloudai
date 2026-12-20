@@ -63,6 +63,7 @@ Todo se ejecuta dentro de los contenedores:
 | Tests de los microservicios | `docker compose exec -T ia python -m pytest -q` · `docker compose exec -T reportes npm test` |
 | Comparar nubes (k6) | `docs/DESPLIEGUE-MULTINUBE.md`, sección 8 |
 | Revisar SLA a mano | `docker compose exec app php artisan sla:revisar` |
+| Vencer pruebas y renovar planes a mano | `docker compose exec app php artisan suscripciones:revisar` |
 | Agregar un paquete | `docker compose exec -u root app sh -c "composer require vendor/paquete && chown -R www-data:www-data vendor"` |
 | Logs | `docker compose logs app --tail=100` |
 
@@ -75,6 +76,18 @@ Todo se ejecuta dentro de los contenedores:
 5. El **supervisor** ve la carga del equipo, reasigna, gestiona incidencias, problemas y SLA, y consulta dashboard y reportes.
 
 Cada paso notifica en la campana.
+
+## Planes y suscripciones
+
+La raíz (`/`) muestra la landing comercial a los visitantes y el dashboard a quien inició sesión. Desde la landing se elige un plan y se crea la cuenta en `/registro` con **14 días de prueba gratis**. El administrador de la organización gestiona su plan en **Plan y facturación** (`/suscripcion`) con un checkout **simulado**: no hay cobros reales y la tarjeta `4000 0000 0000 0002` siempre se rechaza.
+
+| Plan | Precio mensual (sin IGV) | Incluye |
+|---|---|---|
+| Starter | S/ 149 | Mesa de ayuda, SLA, base de conocimiento, clasificación con IA · 25 usuarios, 100 activos, 500 tickets/mes |
+| Business | S/ 449 | + RAG, asistente y análisis de logs con IA, reportes, API · 150 usuarios, 1,000 activos, 5,000 tickets/mes |
+| Enterprise | S/ 1,190 | + IA generativa (1,000 respuestas/mes), sin límites, soporte 24x7 |
+
+El pago anual cobra 10 meses. Precios, límites y funciones: `app/Support/CatalogoPlanes.php`.
 
 ## API REST
 

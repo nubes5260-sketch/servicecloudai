@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Enums\EstadoOrganizacion;
 use App\Http\Controllers\Controller;
 use App\Models\Usuario;
+use App\Support\CatalogoPlanes;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -27,6 +28,9 @@ class TokenController extends Controller
         }
         if (! $usuario->estaActivo() || in_array($usuario->organizacion?->estado, [EstadoOrganizacion::Suspendida, EstadoOrganizacion::Inactiva], true)) {
             throw ValidationException::withMessages(['email' => 'El usuario o su organización no están activos.']);
+        }
+        if (! $usuario->planPermite(CatalogoPlanes::API)) {
+            return response()->json(['mensaje' => 'El plan de tu organización no incluye la API REST. Disponible desde el plan Business.'], 403);
         }
 
         $token = $usuario->createToken($datos['dispositivo'] ?? 'api', ['*'], now()->addMinutes((int) config('sanctum.expiration', 480)));

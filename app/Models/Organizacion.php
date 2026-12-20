@@ -31,6 +31,11 @@ class Organizacion extends Model
         return $this->belongsTo(PlanSaas::class, 'plan_id');
     }
 
+    public function suscripcion(): HasOne
+    {
+        return $this->hasOne(Suscripcion::class, 'organizacion_id');
+    }
+
     public function usuarios(): HasMany
     {
         return $this->hasMany(Usuario::class, 'organizacion_id');

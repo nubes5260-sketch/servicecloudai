@@ -32,6 +32,8 @@ class UsuarioService
             if ($usuario === null) {
                 if ($rol === RolCodigo::AdminSaas) {
                     $datos['organizacion_id'] = null;
+                } else {
+                    app(LimitesPlan::class)->verificar($datos['organizacion_id'] ?? null, 'usuarios');
                 }
                 $usuario = Usuario::create($datos);
                 PreferenciaNotificacion::create(['usuario_id' => $usuario->id]);

@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Enums\EstadoUsuario;
 use App\Enums\Rol as RolCodigo;
 use App\Models\Concerns\PerteneceAOrganizacion;
+use App\Support\CatalogoPlanes;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
@@ -145,8 +146,22 @@ class Usuario extends Authenticatable
     public function puedeVerModulo(string $clave): bool
     {
         $roles = config("servicecloud.menu.$clave.roles", []);
+        $funcion = config("servicecloud.menu.$clave.funcion");
 
-        return $this->tieneRol(...$roles);
+        return $this->tieneRol(...$roles) && ($funcion === null || $this->planPermite($funcion));
+    }
+
+    /**
+     * ¿El plan de su organización incluye la función? (App\Support\CatalogoPlanes). El Admin SaaS
+     * y los usuarios sin organización no tienen restricciones de plan.
+     */
+    public function planPermite(string $funcion): bool
+    {
+        if ($this->organizacion_id === null || $this->esAdminSaas()) {
+            return true;
+        }
+
+        return CatalogoPlanes::permite($this->organizacion?->plan?->nombre, $funcion);
     }
 
     public function estaActivo(): bool

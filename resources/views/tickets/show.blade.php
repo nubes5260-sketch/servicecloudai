@@ -246,7 +246,7 @@
     @else
       {{-- Ficha del caso para el técnico y la gestión --}}
       <aside class="card ai-panel ticket-ai" id="fichaCaso">
-        @if (app(App\Services\Microservicios\IaCliente::class)->configurado())
+        @if (app(App\Services\Microservicios\IaCliente::class)->configurado() && auth()->user()->planPermite('ia_avanzada'))
           {{-- Panel IA: se carga por fetch desde el microservicio para no frenar la página --}}
           <div id="panelIa" data-url="{{ route('tickets.ia', $ticket) }}" data-url-articulo="{{ route('conocimiento.show', '__ID__') }}">
             <div class="ai-label"><i data-lucide="brain-circuit"></i> AI Classification

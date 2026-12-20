@@ -3,13 +3,14 @@
 use App\Http\Controllers\ActivoController;
 use App\Http\Controllers\AsignacionController;
 use App\Http\Controllers\Auth\LoginController;
+use App\Http\Controllers\Auth\RegistroController;
 use App\Http\Controllers\BusquedaController;
 use App\Http\Controllers\ConfiguracionController;
 use App\Http\Controllers\ConocimientoController;
 use App\Http\Controllers\ContratoController;
-use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\IaController;
 use App\Http\Controllers\IncidenciaController;
+use App\Http\Controllers\InicioController;
 use App\Http\Controllers\NotificacionController;
 use App\Http\Controllers\OrganizacionController;
 use App\Http\Controllers\ProblemaController;
@@ -17,12 +18,19 @@ use App\Http\Controllers\ReporteController;
 use App\Http\Controllers\ServicioController;
 use App\Http\Controllers\SlaController;
 use App\Http\Controllers\SolicitudController;
+use App\Http\Controllers\SuscripcionController;
 use App\Http\Controllers\TicketController;
 use App\Http\Controllers\UsuarioController;
 use Illuminate\Support\Facades\Route;
 
+// --- Sitio público: landing (visitantes) o dashboard (con sesión) en la raíz ---
+Route::get('/', InicioController::class)->name('dashboard');
+Route::get('/inicio', [InicioController::class, 'landing'])->name('landing');
+
 // --- Autenticación ---
 Route::middleware('guest')->group(function () {
+    Route::get('/registro', [RegistroController::class, 'create'])->name('registro');
+    Route::post('/registro', [RegistroController::class, 'store'])->middleware('throttle:10,1')->name('registro.store');
     Route::get('/login', [LoginController::class, 'create'])->name('login');
     Route::post('/login', [LoginController::class, 'store'])->name('login.store');
 });
@@ -32,7 +40,6 @@ Route::post('/logout', [LoginController::class, 'destroy'])->middleware('auth')-
 // Cada módulo exige el permiso de su entrada de menú (config/servicecloud.php: can:modulo,'<clave>');
 // las acciones concretas las autorizan las Policies.
 Route::middleware('auth')->group(function () {
-    Route::get('/', DashboardController::class)->name('dashboard');
     Route::get('/buscar', BusquedaController::class)->name('buscar');
 
     // CRUD con exportación CSV: clave => [controlador, parámetro de ruta]
@@ -117,6 +124,14 @@ Route::middleware('auth')->group(function () {
     Route::middleware("can:modulo,'reportes'")->controller(ReporteController::class)->group(function () {
         Route::get('/reportes', 'index')->name('reportes.index');
         Route::get('/reportes/descargar', 'descargar')->name('reportes.descargar');
+    });
+
+    // Plan y facturación (administrador de la organización; Gate gestionar-suscripcion)
+    Route::controller(SuscripcionController::class)->group(function () {
+        Route::get('/suscripcion', 'index')->name('suscripcion.index');
+        Route::get('/suscripcion/pagar', 'checkout')->name('suscripcion.checkout');
+        Route::post('/suscripcion/pagar', 'pagar')->middleware('throttle:10,1')->name('suscripcion.pagar');
+        Route::patch('/suscripcion/renovacion', 'renovacion')->name('suscripcion.renovacion');
     });
 
     // Configuración y auditoría

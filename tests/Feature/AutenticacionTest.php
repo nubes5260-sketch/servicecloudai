@@ -11,9 +11,9 @@ class AutenticacionTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_invitado_es_redirigido_al_login(): void
+    public function test_invitado_ve_la_landing_y_es_redirigido_al_login(): void
     {
-        $this->get('/')->assertRedirect(route('login'));
+        $this->get('/')->assertOk()->assertViewIs('landing'); // la raíz es la landing comercial para visitantes
         $this->get('/tickets')->assertRedirect(route('login'));
         $this->getJson('/buscar?q=tkt')->assertUnauthorized();
     }

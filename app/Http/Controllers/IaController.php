@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Ticket;
 use App\Services\AsistenciaIa;
 use App\Services\Microservicios\IaCliente;
+use App\Support\CatalogoPlanes;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -54,6 +55,7 @@ class IaController extends Controller
     /** Panel "AI Classification" del detalle (se carga por fetch para no frenar la página). */
     public function analisisTicket(Request $request, Ticket $ticket): JsonResponse
     {
+        $this->exigirPlan($request);
         $this->authorize('verInternos', $ticket);
         $this->authorize('view', $ticket);
         $analisis = $request->boolean('regenerar')
@@ -69,6 +71,7 @@ class IaController extends Controller
 
     public function aplicarRecomendacion(Request $request, Ticket $ticket): JsonResponse|RedirectResponse
     {
+        $this->exigirPlan($request);
         $this->authorize('update', $ticket);
         $this->asistencia->aplicarRecomendacion($ticket, $request->user());
 
@@ -79,8 +82,15 @@ class IaController extends Controller
 
     public function buscarConocimiento(Request $request): JsonResponse
     {
+        $this->exigirPlan($request);
         $datos = $request->validate(['q' => ['required', 'string', 'min:3', 'max:500']]);
 
         return response()->json(['resultados' => $this->ia->buscar($request->user(), $datos['q'])]);
+    }
+
+    /** Panel IA del ticket y búsqueda semántica: desde el plan Business. */
+    private function exigirPlan(Request $request): void
+    {
+        abort_unless($request->user()->planPermite(CatalogoPlanes::IA_AVANZADA), 403, 'Tu plan no incluye las sugerencias con IA. Disponible desde el plan Business.');
     }
 }

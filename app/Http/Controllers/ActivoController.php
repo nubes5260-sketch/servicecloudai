@@ -9,6 +9,7 @@ use App\Models\Activo;
 use App\Models\Organizacion;
 use App\Models\Servicio;
 use App\Models\Usuario;
+use App\Services\LimitesPlan;
 use App\Support\Codigos;
 use App\Support\Csv;
 use Illuminate\Database\Eloquent\Builder;
@@ -53,6 +54,7 @@ class ActivoController extends Controller
         $datos = $request->datosConOrganizacion();
         $servicios = $datos['servicios'] ?? [];
         unset($datos['servicios']);
+        app(LimitesPlan::class)->verificar($datos['organizacion_id'] ?? null, 'activos');
 
         $activo = DB::transaction(function () use ($datos, $servicios) {
             $activo = Activo::create($datos + [

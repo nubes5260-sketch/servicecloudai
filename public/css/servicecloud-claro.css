@@ -520,3 +520,14 @@ tr:hover td{background:#f5f8ff}
 .kb-ia-resultados{margin:0 0 16px}
 .kb-ia-resultados .card-title{margin-bottom:8px}
 a.ai-button{text-decoration:none}
+
+/* ---------------------------------------------------------------- aviso de prueba gratuita / suscripción (layouts/app) */
+.aviso-prueba{display:flex;align-items:center;gap:12px;padding:11px 16px;margin-bottom:16px;border-radius:12px;border:1px solid #d3e1ff;background:var(--azul-suave);color:var(--gris-700);font-size:13px}
+.aviso-prueba i{width:18px;height:18px;color:var(--primary);flex:0 0 auto}
+.aviso-prueba b{color:var(--tinta)}
+.aviso-prueba .btn{margin-left:auto}
+.aviso-prueba.is-urgente{border-color:#fcd9a8;background:#fff7ec}
+.aviso-prueba.is-urgente i{color:var(--warning)}
+.aviso-prueba .btn i{color:inherit;width:14px;height:14px}
+.auth-registro{margin:16px 0 0;font-size:13px;color:var(--muted);text-align:center}
+.auth-registro a,.auth-footer a{color:var(--primary);font-weight:600;text-decoration:none}

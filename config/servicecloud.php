@@ -12,7 +12,8 @@ return [
     |--------------------------------------------------------------------------
     | Menú lateral (mismo orden e íconos Lucide que el arreglo `menu` del mockup)
     |--------------------------------------------------------------------------
-    | clave => ruta, ícono, etiqueta, roles que lo ven, y textos del pageHeader.
+    | clave => ruta, ícono, etiqueta, roles que lo ven, función del plan que exige (opcional,
+    | App\Support\CatalogoPlanes) y textos del pageHeader.
     */
     'menu' => [
         'dashboard' => [
@@ -82,12 +83,12 @@ return [
             'descripcion' => 'Artículos técnicos con procedimientos y soluciones reutilizables.',
         ],
         'asistente' => [
-            'ruta' => 'asistente.index', 'icono' => 'bot', 'etiqueta' => 'Asistente IA', 'roles' => $operacion,
+            'ruta' => 'asistente.index', 'icono' => 'bot', 'etiqueta' => 'Asistente IA', 'roles' => $operacion, 'funcion' => 'ia_avanzada',
             'titulo' => 'ServiceCloud AI Assistant',
             'descripcion' => 'Asistente empresarial con contexto ITSM, clasificación NLP y recuperación RAG.',
         ],
         'logs' => [
-            'ruta' => 'logs.index', 'icono' => 'scroll-text', 'etiqueta' => 'Análisis de Logs', 'roles' => $operacion,
+            'ruta' => 'logs.index', 'icono' => 'scroll-text', 'etiqueta' => 'Análisis de Logs', 'roles' => $operacion, 'funcion' => 'ia_avanzada',
             'titulo' => 'AI Log Analyzer',
             'descripcion' => 'Pega logs técnicos para detectar errores, patrones, severidad y recomendaciones asistidas por IA.',
         ],
@@ -97,7 +98,7 @@ return [
             'descripcion' => 'Centro de alertas de SLA, asignaciones y cambios operativos.',
         ],
         'reportes' => [
-            'ruta' => 'reportes.index', 'icono' => 'chart-no-axes-combined', 'etiqueta' => 'Reportes', 'roles' => $gestion,
+            'ruta' => 'reportes.index', 'icono' => 'chart-no-axes-combined', 'etiqueta' => 'Reportes', 'roles' => $gestion, 'funcion' => 'reportes',
             'titulo' => 'Reportes',
             'descripcion' => 'Genera reportes operativos y ejecutivos de la mesa de ayuda.',
         ],

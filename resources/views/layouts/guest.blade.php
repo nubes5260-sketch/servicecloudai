@@ -8,6 +8,7 @@
   <title>@yield('titulo', 'Iniciar sesión') — ServiceCloud AI</title>
   <link rel="stylesheet" href="{{ asset('css/servicecloud.css') }}?v={{ filemtime(public_path('css/servicecloud.css')) }}" />
   <link rel="stylesheet" href="{{ asset('css/servicecloud-claro.css') }}?v={{ filemtime(public_path('css/servicecloud-claro.css')) }}" />
+  @stack('estilos')
   <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js"></script>
 </head>
 <body>

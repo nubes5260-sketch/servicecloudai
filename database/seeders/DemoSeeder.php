@@ -2,6 +2,9 @@
 
 namespace Database\Seeders;
 
+use App\Enums\CicloFacturacion;
+use App\Enums\EstadoPago;
+use App\Enums\EstadoSuscripcion;
 use App\Enums\EstadoTicket;
 use App\Enums\Impacto;
 use App\Enums\Prioridad;
@@ -16,6 +19,7 @@ use App\Models\EquipoSoporte;
 use App\Models\Incidencia;
 use App\Models\Notificacion;
 use App\Models\Organizacion;
+use App\Models\Pago;
 use App\Models\PlanSaas;
 use App\Models\PoliticaSla;
 use App\Models\PreferenciaNotificacion;
@@ -23,6 +27,7 @@ use App\Models\Problema;
 use App\Models\Rol;
 use App\Models\Servicio;
 use App\Models\Solicitud;
+use App\Models\Suscripcion;
 use App\Models\Ticket;
 use App\Models\TicketAsignacion;
 use App\Models\TicketComentario;
@@ -30,6 +35,7 @@ use App\Models\TicketHistorial;
 use App\Models\TicketSla;
 use App\Models\Usuario;
 use App\Services\SlaService;
+use App\Support\CatalogoPlanes;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
@@ -70,6 +76,7 @@ class DemoSeeder extends Seeder
         $this->ahora = CarbonImmutable::now()->startOfMinute();
 
         $this->organizaciones();
+        $this->suscripciones();
         $this->usuarios();
         $this->equipos();
         $this->categorias();
@@ -108,6 +115,50 @@ class DemoSeeder extends Seeder
                 'zona_horaria' => 'America/Lima',
             ]);
         }
+    }
+
+    /**
+     * Una suscripción por estado típico: Andes paga Enterprise anual, NovaTech paga Business
+     * mensual (3 meses de historial) y Horizonte está en su prueba gratuita de Starter.
+     * Pagos simulados (tarjetas de prueba; solo marca y últimos 4 dígitos).
+     */
+    private function suscripciones(): void
+    {
+        $planes = PlanSaas::pluck('id', 'nombre');
+        $datos = [
+            // clave => plan, ciclo, inicio del período actual, pagos anteriores (meses), tarjeta
+            'andes' => ['Enterprise', CicloFacturacion::Anual, $this->ahora->subMonths(4)->startOfDay(), 0, ['Visa', '4242']],
+            'novatech' => ['Business', CicloFacturacion::Mensual, $this->ahora->subDays(10)->startOfDay(), 2, ['Mastercard', '4444']],
+        ];
+        $numero = 0;
+        foreach ($datos as $clave => [$plan, $ciclo, $inicio, $anteriores, [$marca, $ultimos4]]) {
+            $precio = CatalogoPlanes::precio($plan, $ciclo->value);
+            $suscripcion = Suscripcion::forceCreate([
+                'organizacion_id' => $this->orgs[$clave]->id, 'plan_id' => $planes[$plan],
+                'estado' => EstadoSuscripcion::Activa, 'ciclo' => $ciclo, 'precio' => $precio,
+                'periodo_inicio' => $inicio, 'periodo_fin' => $inicio->addMonths($ciclo->meses()),
+                'renovacion_automatica' => true, 'tarjeta_marca' => $marca, 'tarjeta_ultimos4' => $ultimos4,
+                'creado_en' => $inicio->subMonths($anteriores)->subDays(14),
+            ]);
+            for ($i = $anteriores; $i >= 0; $i--) {
+                $desde = $inicio->subMonths($i * $ciclo->meses());
+                Pago::forceCreate([
+                    'codigo' => sprintf('PAG-%06d', ++$numero), 'organizacion_id' => $suscripcion->organizacion_id,
+                    'suscripcion_id' => $suscripcion->id, 'plan_id' => $suscripcion->plan_id, 'ciclo' => $ciclo,
+                    ...CatalogoPlanes::importes($precio),
+                    'tarjeta_marca' => $marca, 'tarjeta_ultimos4' => $ultimos4, 'estado' => EstadoPago::Aprobado,
+                    'periodo_inicio' => $desde, 'periodo_fin' => $desde->addMonths($ciclo->meses()),
+                    'pagado_en' => $desde->setTime(9, 30), 'creado_en' => $desde->setTime(9, 30),
+                ]);
+            }
+        }
+
+        Suscripcion::forceCreate([
+            'organizacion_id' => $this->orgs['horizonte']->id, 'plan_id' => $planes['Starter'],
+            'estado' => EstadoSuscripcion::Prueba, 'ciclo' => CicloFacturacion::Mensual,
+            'precio' => CatalogoPlanes::precio('Starter', 'mensual'),
+            'prueba_hasta' => $this->ahora->addDays(9)->addHours(6), 'creado_en' => $this->ahora->subDays(5),
+        ]);
     }
 
     private function usuarios(): void

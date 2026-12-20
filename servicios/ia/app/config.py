@@ -41,6 +41,10 @@ class Config:
     llm_modelo: str = os.getenv("IA_LLM_MODELO", "claude-opus-5-5")
     llm_esfuerzo: str = os.getenv("IA_LLM_ESFUERZO", "low")
     llm_timeout: float = float(os.getenv("IA_LLM_TIMEOUT", "45"))
+    # Planes que incluyen el LLM y respuestas generativas al mes por organización
+    # (App\Support\CatalogoPlanes del Core)
+    llm_planes: tuple[str, ...] = tuple(p.strip() for p in os.getenv("IA_LLM_PLANES", "Enterprise").split(",") if p.strip())
+    llm_cuota_mensual: int = int(os.getenv("IA_LLM_CUOTA_MENSUAL", "1000"))
 
 
 config = Config()

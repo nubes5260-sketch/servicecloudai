@@ -18,11 +18,18 @@ class EsquemaTest extends TestCase
 
     private const TABLAS_LARAVEL = ['migrations', 'sessions', 'cache', 'cache_locks', 'jobs', 'job_batches', 'failed_jobs', 'personal_access_tokens'];
 
+    /** Extensión de planes y suscripciones (migración 2026_12_20_000300, fuera del script base). */
+    private const TABLAS_SUSCRIPCION = ['suscripciones', 'pagos'];
+
     public function test_el_esquema_crea_las_46_tablas(): void
     {
         $tablas = collect(DB::select("select table_name from information_schema.tables where table_schema = 'public' and table_type = 'BASE TABLE'"))
             ->pluck('table_name')
             ->diff(self::TABLAS_LARAVEL);
+        foreach (self::TABLAS_SUSCRIPCION as $tabla) {
+            $this->assertContains($tabla, $tablas);
+        }
+        $tablas = $tablas->diff(self::TABLAS_SUSCRIPCION);
 
         $this->assertCount(46, $tablas);
         foreach (['tickets', 'usuarios_roles', 'categorias_tickets', 'categorias_servicio', 'categorias_conocimiento', 'servicios_activos', 'fragmentos_rag'] as $tabla) {

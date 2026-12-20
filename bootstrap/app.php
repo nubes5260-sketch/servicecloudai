@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Middleware\TiempoRespuesta;
+use App\Http\Middleware\VerificarSuscripcion;
 use App\Services\Microservicios\MicroservicioNoDisponible;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -16,6 +17,8 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->append(TiempoRespuesta::class);
+        // Suscripción vencida: solo "Plan y facturación" (web) o 402 (API, se agrega en routes/api.php)
+        $middleware->appendToGroup('web', VerificarSuscripcion::class);
         // Detrás del balanceador de cada nube: confiar en X-Forwarded-* (TRUSTED_PROXIES=* o lista de IPs/CIDR)
         $proxies = env('TRUSTED_PROXIES');
         if ($proxies) {

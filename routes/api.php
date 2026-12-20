@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\TicketApiController;
 use App\Http\Controllers\Api\TokenController;
+use App\Http\Middleware\VerificarSuscripcion;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -12,7 +13,7 @@ use Illuminate\Support\Facades\Route;
 Route::prefix('v1')->name('api.')->group(function () {
     Route::post('/token', [TokenController::class, 'store'])->middleware('throttle:api-login')->name('token.store');
 
-    Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () {
+    Route::middleware(['auth:sanctum', 'throttle:api', VerificarSuscripcion::class])->group(function () {
         Route::delete('/token', [TokenController::class, 'destroy'])->name('token.destroy');
         // También es el endpoint de introspección de tokens para los microservicios de IA y Reportes
         Route::get('/yo', fn (Request $request) => [
@@ -22,6 +23,7 @@ Route::prefix('v1')->name('api.')->group(function () {
             'email' => $request->user()->email,
             'rol' => $request->user()->rolPrincipal()?->value,
             'organizacion' => $request->user()->organizacion?->razon_social,
+            'plan' => $request->user()->organizacion?->plan?->nombre,
         ])->name('yo');
 
         Route::get('/tickets', [TicketApiController::class, 'index'])->name('tickets.index');

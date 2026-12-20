@@ -12,7 +12,7 @@
     <input type="hidden" name="categoria" value="{{ $categoria }}" />
     <input class="field grow" type="search" id="kbSearch" name="q" value="{{ $q }}" placeholder="Buscar procedimientos, errores, soluciones..." />
     <button class="btn btn-secondary" type="submit" id="kbBuscar"><i data-lucide="search"></i> Buscar</button>
-    @if (app(App\Services\Microservicios\IaCliente::class)->configurado())
+    @if (app(App\Services\Microservicios\IaCliente::class)->configurado() && auth()->user()->planPermite('ia_avanzada'))
       <button class="btn btn-secondary" type="button" id="kbRag" data-url="{{ route('conocimiento.ia') }}" data-url-articulo="{{ route('conocimiento.show', '__ID__') }}"><i data-lucide="sparkles"></i> Buscar con IA</button>
     @endif
   </form>

@@ -32,9 +32,11 @@
       <button type="submit" class="btn btn-primary"><i data-lucide="log-in"></i> Ingresar</button>
     </form>
 
+    <p class="auth-registro">¿Tu empresa aún no usa ServiceCloud AI? <a href="{{ route('registro') }}">Prueba gratis 14 días</a></p>
+
     <div class="auth-footer">
       <span><i data-lucide="shield-check" style="width:12px;height:12px;vertical-align:-2px"></i> Conexión segura</span>
-      <span>Gestión de servicios de TI</span>
+      <a href="{{ route('landing') }}">Volver al inicio</a>
     </div>
   </section>
 @endsection
