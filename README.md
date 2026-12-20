@@ -4,7 +4,7 @@ Plataforma SaaS multi-organización de **IT Service Management** (mesa de ayuda)
 
 > **Unidad II.** La IA (clasificación de tickets, sugerencias desde la base de conocimiento con RAG, análisis de logs y asistente) se agregó como **microservicios**: API Core (Laravel), API de IA (Python) y API de Reportes (Node.js) detrás de un API Gateway (Nginx), desplegables en Hostinger, Google Cloud, AWS y Railway para comparar su rendimiento (`docs/DESPLIEGUE-MULTINUBE.md`).
 
-Proyecto #9 del curso de Nubes (UNS). Laravel 13 · PHP 8.4 · PostgreSQL 17 · Blade + JavaScript vanilla · Python 3.12 (FastAPI, scikit-learn) · Node.js 22 (Express) · Nginx · Docker.
+Proyecto N°9 del curso de Nubes (UNS). Laravel 13 · PHP 8.4 · PostgreSQL 17 · Blade + JavaScript vanilla · Python 3.12 (FastAPI, scikit-learn) · Node.js 22 (Express) · Nginx · Docker.
 
 ## Requisitos
 
@@ -52,11 +52,13 @@ Contraseña de todos: **`password`**.
 
 Todo se ejecuta dentro de los contenedores:
 
+> `migrate:fresh --seed` elimina las tablas existentes y las crea de nuevo con datos demo. No lo ejecutes en una base con información que quieras conservar.
+
 | Tarea | Comando |
 |---|---|
 | Encender / apagar | `docker compose up -d` / `docker compose stop` |
 | Reconstruir la base con datos demo | `docker compose exec app php artisan migrate:fresh --seed` |
-| Tests (159, contra `servicecloud_ai_test`) | `docker compose exec app php artisan test` |
+| Tests (contra `servicecloud_ai_test`) | `docker compose exec app php artisan test` |
 | Formato PSR-12 | `docker compose exec -u root app ./vendor/bin/pint` |
 | Tests de los microservicios | `docker compose exec -T ia python -m pytest -q` · `docker compose exec -T reportes npm test` |
 | Comparar nubes (k6) | `docs/DESPLIEGUE-MULTINUBE.md`, sección 8 |
