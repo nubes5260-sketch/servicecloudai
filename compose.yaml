@@ -1,9 +1,64 @@
-# ServiceCloud AI — entorno de desarrollo
+# ServiceCloud AI — entorno de desarrollo (microservicios)
 # Levantar:   docker compose up -d --build
-# App:        http://localhost:8000
+# Gateway:    http://localhost:8080  (punto de entrada único: web + /api/v1 + /api/ia + /api/reportes)
+# Core:       http://localhost:8000  (Laravel directo, sin gateway)
 # pgAdmin:    http://localhost:5050  (admin@servicecloud.ai / admin)
 
 services:
+  # API Gateway (Nginx): enruta por prefijo a cada microservicio
+  gateway:
+    build: ./servicios/gateway
+    image: servicecloudai-gateway:dev
+    ports:
+      - "${GATEWAY_PORT:-8080}:80"
+    depends_on:
+      - app
+      - ia
+      - reportes
+    restart: unless-stopped
+
+  # Microservicio de IA (Python/FastAPI): NLP, clasificación, RAG, logs y asistente
+  ia:
+    build: ./servicios/ia
+    image: servicecloudai-ia:dev
+    ports:
+      - "${IA_PORT:-8001}:8000"
+    environment: &entorno_servicios
+      DB_HOST: pgsql
+      DB_PORT: "5432"
+      DB_DATABASE: servicecloud_ai
+      DB_USERNAME: servicecloud
+      DB_PASSWORD: secret
+      CORE_URL: http://app:8080
+      SERVICIOS_CLAVE: ${SERVICIOS_CLAVE:-clave-local-de-desarrollo}
+      APP_TIMEZONE: America/Lima
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      IA_LLM_ACTIVO: ${IA_LLM_ACTIVO:-}
+    volumes:
+      - ./servicios/ia/app:/srv/app
+      - ./servicios/ia/tests:/srv/tests
+    command: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--reload"]
+    depends_on:
+      pgsql:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # Microservicio de Reportes (Node.js/Express): reportes CSV/JSON, KPIs y latencia de BD
+  reportes:
+    build: ./servicios/reportes
+    image: servicecloudai-reportes:dev
+    ports:
+      - "${REPORTES_PORT:-8002}:3000"
+    environment: *entorno_servicios
+    volumes:
+      - ./servicios/reportes/src:/srv/src
+      - ./servicios/reportes/test:/srv/test
+    command: ["node", "--watch", "src/index.js"]
+    depends_on:
+      pgsql:
+        condition: service_healthy
+    restart: unless-stopped
+
   app:
     build:
       context: .

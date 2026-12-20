@@ -1,0 +1,77 @@
+# ServiceCloud AI — API Gateway (Nginx). Único punto de entrada público:
+#   /api/ia/*        -> microservicio de IA (Python/FastAPI)
+#   /api/reportes/*  -> microservicio de Reportes (Node.js/Express)
+#   /*               -> API Core + interfaz web (Laravel)
+# Las direcciones de cada servicio salen de variables de entorno (sin hosts fijos).
+
+log_format microservicios '$remote_addr [$time_local] "$request" $status $body_bytes_sent '
+                          'rt=$request_time destino=$upstream_addr urt=$upstream_response_time id=$request_id';
+
+# DNS interno para resolver los servicios aunque cambien de IP (Docker: 127.0.0.11)
+resolver ${NGINX_RESOLVER} valid=10s ipv6=${NGINX_RESOLVER_IPV6};
+
+upstream core {
+    zone core 64k;
+    server ${CORE_UPSTREAM} resolve;
+    keepalive 32;
+}
+upstream ia {
+    zone ia 64k;
+    server ${IA_UPSTREAM} resolve;
+    keepalive 16;
+}
+upstream reportes {
+    zone reportes 64k;
+    server ${REPORTES_UPSTREAM} resolve;
+    keepalive 16;
+}
+
+# Respeta el esquema original si delante hay otro proxy con TLS (Caddy, Railway, balanceador)
+map $http_x_forwarded_proto $proto_original {
+    default $http_x_forwarded_proto;
+    ''      $scheme;
+}
+
+server {
+    listen ${PORT};
+    listen [::]:${PORT};
+    server_name _;
+    client_max_body_size 20m;
+    access_log /dev/stdout microservicios;
+    server_tokens off;
+
+    gzip on;
+    gzip_types text/css application/javascript application/json text/csv image/svg+xml;
+    gzip_min_length 1024;
+
+    proxy_http_version 1.1;
+    proxy_set_header Connection "";
+    proxy_set_header Host $http_host;
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $proto_original;
+    proxy_set_header X-Forwarded-Host $http_host;
+    proxy_set_header X-Request-Id $request_id;
+    add_header X-Request-Id $request_id always;
+    add_header X-Gateway-Ms $request_time always;
+
+    location = /gateway/salud {
+        default_type application/json;
+        return 200 '{"servicio":"gateway","estado":"ok"}';
+    }
+
+    location /api/ia/ {
+        proxy_pass http://ia;
+        proxy_read_timeout 90s;
+    }
+
+    location /api/reportes/ {
+        proxy_pass http://reportes;
+        proxy_read_timeout 120s;
+    }
+
+    location / {
+        proxy_pass http://core;
+        proxy_read_timeout 90s;
+    }
+}

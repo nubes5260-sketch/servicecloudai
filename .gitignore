@@ -26,3 +26,8 @@ Homestead.json
 Homestead.yaml
 Thumbs.db
 /capturas
+
+# Microservicios (servicios/*)
+servicios/**/node_modules/
+__pycache__/
+.pytest_cache/
