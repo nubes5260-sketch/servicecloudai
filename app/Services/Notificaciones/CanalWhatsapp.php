@@ -10,10 +10,11 @@ use RuntimeException;
 /**
  * Envío de WhatsApp. Driver en config('servicecloud.notificaciones.whatsapp'):
  *  - log: escribe el mensaje en el log (desarrollo y pruebas, sin costo).
+ *  - waha: WAHA (compose.whatsapp.yaml), un número de WhatsApp vinculado por QR; gratis, no oficial.
  *  - meta: WhatsApp Cloud API de Meta (gratis con el número de prueba, hasta 5 destinatarios verificados).
  *  - twilio: API REST de Twilio (sandbox o número de WhatsApp Business aprobado por Meta).
  *  - desactivado: no envía.
- * Las credenciales viven solo en el .env del servidor (META_WHATSAPP_TOKEN, TWILIO_AUTH_TOKEN…).
+ * Las credenciales viven solo en el .env del servidor (WAHA_API_KEY, META_WHATSAPP_TOKEN, TWILIO_AUTH_TOKEN…).
  */
 class CanalWhatsapp
 {
@@ -24,7 +25,7 @@ class CanalWhatsapp
 
     public function activo(): bool
     {
-        return in_array($this->driver(), ['log', 'meta', 'twilio'], true);
+        return in_array($this->driver(), ['log', 'waha', 'meta', 'twilio'], true);
     }
 
     /**
@@ -97,6 +98,10 @@ class CanalWhatsapp
             return 'log-'.substr(sha1($numero.$texto.microtime()), 0, 12);
         }
 
+        if ($this->driver() === 'waha') {
+            return $this->enviarPorWaha($numero, $texto);
+        }
+
         if ($this->driver() === 'meta') {
             return $this->enviarPorMeta($numero, $texto, $titulo, $mensaje, $enlace, $codigo);
         }
@@ -128,6 +133,52 @@ class CanalWhatsapp
         }
 
         return (string) $respuesta->json('sid');
+    }
+
+    /**
+     * WAHA: confirma que el número tiene WhatsApp (y obtiene su chatId) y envía el texto completo.
+     * La sesión debe estar en WORKING, es decir, con el número vinculado por QR.
+     */
+    private function enviarPorWaha(string $numero, string $texto): string
+    {
+        $clave = config('services.waha.clave');
+        if (blank($clave)) {
+            throw new RuntimeException('Falta WAHA_API_KEY en el .env.');
+        }
+        $sesion = (string) config('services.waha.sesion', 'default');
+        $digitos = ltrim($numero, '+');
+        $http = Http::baseUrl(rtrim((string) config('services.waha.url', 'http://waha:3000'), '/'))
+            ->withHeaders(['X-Api-Key' => $clave])->acceptJson()
+            ->timeout((float) config('services.waha.timeout', 15));
+
+        $existe = $http->get('/api/contacts/check-exists', ['phone' => $digitos, 'session' => $sesion]);
+        if ($existe->failed()) {
+            throw new RuntimeException('WAHA '.$existe->status().': '.self::errorWaha($existe->json()));
+        }
+        if ($existe->json('numberExists') === false) {
+            throw new RuntimeException("El número {$numero} no tiene WhatsApp.");
+        }
+
+        $respuesta = $http->post('/api/sendText', [
+            'session' => $sesion,
+            'chatId' => $existe->json('chatId') ?: "{$digitos}@c.us",
+            'text' => $texto,
+        ]);
+        if ($respuesta->failed()) {
+            throw new RuntimeException('WAHA '.$respuesta->status().': '.self::errorWaha($respuesta->json()));
+        }
+
+        $id = $respuesta->json('id');
+
+        return (string) (is_array($id) ? ($id['_serialized'] ?? $id['id'] ?? 'waha') : ($id ?? $respuesta->json('key.id') ?? 'waha'));
+    }
+
+    private static function errorWaha(mixed $json): string
+    {
+        $error = is_array($json) ? ($json['error'] ?? $json['message'] ?? null) : null;
+        $estado = is_array($json) && isset($json['status']) && is_string($json['status']) ? " (sesión {$json['status']})" : '';
+
+        return (is_string($error) ? $error : 'error desconocido').$estado;
     }
 
     /**

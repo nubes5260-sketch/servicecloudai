@@ -29,8 +29,13 @@ class NotificacionesExternasYCierreTest extends TestCase
 {
     use ActuaComo, RefreshDatabase;
 
-    /** Respuesta simulada del proveedor de WhatsApp (Twilio o Meta); cada test puede cambiarla. */
-    private array $twilio = [['sid' => 'SMprueba123'], 201];
+    /**
+     * Respuesta simulada del proveedor de WhatsApp; cada test puede cambiarla.
+     * [cuerpo, código] o una función que recibe la petición (WAHA hace dos llamadas distintas).
+     *
+     * @var array|\Closure
+     */
+    private $twilio = [['sid' => 'SMprueba123'], 201];
 
     protected function setUp(): void
     {
@@ -42,7 +47,7 @@ class NotificacionesExternasYCierreTest extends TestCase
             'services.twilio.whatsapp_desde' => '+14155238886',
         ]);
         Mail::fake();
-        Http::fake(fn () => Http::response(...$this->twilio));
+        Http::fake(fn (PeticionHttp $peticion) => is_callable($this->twilio) ? ($this->twilio)($peticion) : Http::response(...$this->twilio));
     }
 
     private function ticket(string $codigo): Ticket
@@ -156,6 +161,44 @@ class NotificacionesExternasYCierreTest extends TestCase
             && $peticion['template']['language']['code'] === 'es'
             && $peticion['template']['components'][0]['parameters'][0]['text'] === 'TKT-2026-00010 · Nuevo mensaje en tu ticket'
             && count($peticion['template']['components'][0]['parameters']) === 2);
+    }
+
+    public function test_con_waha_se_confirma_el_numero_y_se_envia_el_texto(): void
+    {
+        config([
+            'servicecloud.notificaciones.whatsapp' => 'waha',
+            'services.waha.url' => 'http://waha:3000',
+            'services.waha.clave' => 'clave-waha',
+        ]);
+        $this->twilio = fn (PeticionHttp $peticion) => str_contains($peticion->url(), 'check-exists')
+            ? Http::response(['numberExists' => true, 'chatId' => '123456789@lid'])
+            : Http::response(['id' => ['_serialized' => 'true_123456789@lid_3EB0ABC']], 201);
+        $this->usuario('lucia.vega@andesmarket.pe')->update(['telefono' => '987654321']);
+
+        $this->como('maria.pena@andesmarket.pe')->post('/tickets/TKT-2026-00010/comentarios', ['contenido' => 'Hola'])->assertRedirect();
+
+        Http::assertSent(fn (PeticionHttp $peticion) => str_starts_with($peticion->url(), 'http://waha:3000/api/contacts/check-exists?')
+            && str_contains($peticion->url(), 'phone=51987654321')
+            && $peticion->hasHeader('X-Api-Key', 'clave-waha'));
+        Http::assertSent(fn (PeticionHttp $peticion) => $peticion->url() === 'http://waha:3000/api/sendText'
+            && $peticion['session'] === 'default'
+            && $peticion['chatId'] === '123456789@lid'
+            && str_contains($peticion['text'], 'Nuevo mensaje en tu ticket'));
+        $this->assertSame('true_123456789@lid_3EB0ABC', EntregaNotificacion::where('canal', 'whatsapp')->latest('id')->value('proveedor_id'));
+    }
+
+    public function test_con_waha_sin_numero_vinculado_queda_el_motivo(): void
+    {
+        config(['servicecloud.notificaciones.whatsapp' => 'waha', 'services.waha.clave' => 'clave-waha']);
+        $this->twilio = [['error' => 'Session status is not as expected. Try again later or restart the session', 'status' => 'SCAN_QR_CODE'], 422];
+        $this->usuario('lucia.vega@andesmarket.pe')->update(['telefono' => '987654321']);
+
+        $this->como('maria.pena@andesmarket.pe')->post('/tickets/TKT-2026-00010/comentarios', ['contenido' => 'Hola'])->assertRedirect();
+
+        $fallida = EntregaNotificacion::where('canal', 'whatsapp')->latest('id')->first();
+        $this->assertSame('fallida', $fallida->estado);
+        $this->assertStringContainsString('WAHA 422: Session status is not as expected', $fallida->detalle);
+        $this->assertStringContainsString('(sesión SCAN_QR_CODE)', $fallida->detalle);
     }
 
     public function test_si_meta_rechaza_el_envio_queda_el_motivo(): void

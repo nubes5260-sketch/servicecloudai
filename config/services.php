@@ -22,6 +22,14 @@ return [
         'key' => env('RESEND_API_KEY'),
     ],
 
+    // WAHA (compose.whatsapp.yaml): número de WhatsApp vinculado por QR. Misma WAHA_API_KEY que el contenedor.
+    'waha' => [
+        'url' => env('WAHA_URL', 'http://waha:3000'),
+        'clave' => env('WAHA_API_KEY'),
+        'sesion' => env('WAHA_SESSION', 'default'),
+        'timeout' => (float) env('WAHA_TIMEOUT', 15),
+    ],
+
     // WhatsApp Cloud API de Meta (developers.facebook.com → app → WhatsApp → API Setup). Con META_WHATSAPP_TEMPLATE
     // se envía esa plantilla aprobada; META_WHATSAPP_TEMPLATE_VARIABLES dice qué dato va en {{1}}, {{2}}… (mismos campos que Twilio).
     'whatsapp_meta' => [

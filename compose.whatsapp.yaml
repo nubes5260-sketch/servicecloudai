@@ -1,0 +1,46 @@
+# ServiceCloud AI — WhatsApp con WAHA (https://waha.devlike.pro), se suma a cualquier otro compose.
+#
+#   Desarrollo: docker compose -f compose.yaml -f compose.whatsapp.yaml up -d waha
+#   Servidor:   agregar ":compose.whatsapp.yaml" al final de COMPOSE_FILE en el .env y "docker compose up -d"
+#
+# WAHA conecta un número de WhatsApp como si fuera WhatsApp Web (se vincula escaneando un QR) y expone una API
+# que usa el driver "waha" de App\Services\Notificaciones\CanalWhatsapp. No es la API oficial de Meta:
+# usar un número secundario, no el personal, porque WhatsApp puede bloquear números que envían de forma automática.
+#
+# Variables en el .env:
+#   NOTIFICACIONES_WHATSAPP=waha
+#   WAHA_API_KEY=<openssl rand -hex 24>          clave de la API (la usan la app y WAHA)
+#   WAHA_DASHBOARD_PASSWORD=<openssl rand -hex 12>   panel en http://localhost:3000/dashboard (usuario admin)
+# El panel solo escucha en 127.0.0.1: desde tu PC, "ssh -L 3000:localhost:3000 usuario@IP" y abrir el enlace.
+
+services:
+  waha:
+    image: devlikeapro/waha:${WAHA_VERSION:-latest}
+    restart: unless-stopped
+    environment:
+      WAHA_API_KEY: ${WAHA_API_KEY:?Define WAHA_API_KEY en el archivo .env}
+      WAHA_DASHBOARD_ENABLED: "true"
+      WAHA_DASHBOARD_USERNAME: admin
+      WAHA_DASHBOARD_PASSWORD: ${WAHA_DASHBOARD_PASSWORD:?Define WAHA_DASHBOARD_PASSWORD en el archivo .env}
+      WHATSAPP_SWAGGER_USERNAME: admin
+      WHATSAPP_SWAGGER_PASSWORD: ${WAHA_DASHBOARD_PASSWORD}
+      # GOWS no abre un navegador: consume menos memoria que WEBJS (Chromium)
+      WHATSAPP_DEFAULT_ENGINE: GOWS
+      # Crea e inicia la sesión "default" al arrancar y la reanuda tras un reinicio
+      WHATSAPP_START_SESSION: default
+      WHATSAPP_RESTART_ALL_SESSIONS: "True"
+      WAHA_API_KEY_EXCLUDE_PATH: health,ping
+      TZ: America/Lima
+    ports:
+      - "${WAHA_PORT:-127.0.0.1:3000}:3000"
+    volumes:
+      - waha:/app/.sessions
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:3000/ping >/dev/null 2>&1 || curl -fs http://localhost:3000/ping >/dev/null"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+volumes:
+  waha:
