@@ -1,0 +1,145 @@
+# Microservicios de IA (Python/FastAPI) y Reportes (Node.js) y el gateway (Nginx), con sus Services.
+# Las direcciones entre servicios usan los nombres de los Services (app, ia, reportes), igual que en Docker Compose.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ia
+  labels: { app.kubernetes.io/name: ia, app.kubernetes.io/part-of: servicecloud-ai }
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app.kubernetes.io/name: ia }
+  template:
+    metadata:
+      labels: { app.kubernetes.io/name: ia, app.kubernetes.io/part-of: servicecloud-ai }
+    spec:
+      enableServiceLinks: false   # sin variables *_PORT automáticas (chocan con PORT y APP_PORT)
+      containers:
+        - name: ia
+          image: servicecloudai-ia:prod
+          imagePullPolicy: Never
+          ports:
+            - { name: http, containerPort: 8000 }
+          envFrom:
+            - secretRef: { name: servicecloud-env }
+          env:
+            - { name: CORE_URL, value: "http://app:8080" }
+            - { name: WEB_CONCURRENCY, value: "2" }
+          resources:
+            requests: { cpu: 200m, memory: 384Mi }
+            limits: { memory: 900Mi }
+          startupProbe:                     # entrena el clasificador al arrancar
+            httpGet: { path: /api/ia/salud, port: http }
+            periodSeconds: 5
+            failureThreshold: 36
+          readinessProbe:
+            httpGet: { path: /api/ia/salud, port: http }
+            periodSeconds: 10
+            timeoutSeconds: 5
+          livenessProbe:
+            httpGet: { path: /api/ia/salud, port: http }
+            periodSeconds: 30
+            timeoutSeconds: 10
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: ia
+  labels: { app.kubernetes.io/name: ia, app.kubernetes.io/part-of: servicecloud-ai }
+spec:
+  selector: { app.kubernetes.io/name: ia }
+  ports:
+    - { name: http, port: 8000, targetPort: http }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: reportes
+  labels: { app.kubernetes.io/name: reportes, app.kubernetes.io/part-of: servicecloud-ai }
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app.kubernetes.io/name: reportes }
+  template:
+    metadata:
+      labels: { app.kubernetes.io/name: reportes, app.kubernetes.io/part-of: servicecloud-ai }
+    spec:
+      enableServiceLinks: false   # sin variables *_PORT automáticas (chocan con PORT y APP_PORT)
+      containers:
+        - name: reportes
+          image: servicecloudai-reportes:prod
+          imagePullPolicy: Never
+          ports:
+            - { name: http, containerPort: 3000 }
+          envFrom:
+            - secretRef: { name: servicecloud-env }
+          env:
+            - { name: CORE_URL, value: "http://app:8080" }
+          resources:
+            requests: { cpu: 100m, memory: 128Mi }
+            limits: { memory: 384Mi }
+          readinessProbe:
+            httpGet: { path: /api/reportes/salud, port: http }
+            periodSeconds: 10
+            timeoutSeconds: 5
+          livenessProbe:
+            httpGet: { path: /api/reportes/salud, port: http }
+            periodSeconds: 30
+            timeoutSeconds: 10
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: reportes
+  labels: { app.kubernetes.io/name: reportes, app.kubernetes.io/part-of: servicecloud-ai }
+spec:
+  selector: { app.kubernetes.io/name: reportes }
+  ports:
+    - { name: http, port: 3000, targetPort: http }
+---
+# Gateway: único punto de entrada (el Ingress le envía todo el tráfico). Nginx resuelve los Services con el
+# DNS del clúster (CoreDNS de k3s en 10.43.0.10), por eso los nombres van completos.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: gateway
+  labels: { app.kubernetes.io/name: gateway, app.kubernetes.io/part-of: servicecloud-ai }
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app.kubernetes.io/name: gateway }
+  template:
+    metadata:
+      labels: { app.kubernetes.io/name: gateway, app.kubernetes.io/part-of: servicecloud-ai }
+    spec:
+      enableServiceLinks: false   # sin variables *_PORT automáticas (chocan con PORT y APP_PORT)
+      containers:
+        - name: gateway
+          image: servicecloudai-gateway:prod
+          imagePullPolicy: Never
+          ports:
+            - { name: http, containerPort: 80 }
+          env:
+            - { name: CORE_UPSTREAM, value: "app.servicecloud.svc.cluster.local:8080" }
+            - { name: IA_UPSTREAM, value: "ia.servicecloud.svc.cluster.local:8000" }
+            - { name: REPORTES_UPSTREAM, value: "reportes.servicecloud.svc.cluster.local:3000" }
+            - { name: NGINX_RESOLVER, value: "10.43.0.10" }
+          resources:
+            requests: { cpu: 50m, memory: 32Mi }
+            limits: { memory: 128Mi }
+          readinessProbe:
+            httpGet: { path: /gateway/salud, port: http }
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: { path: /gateway/salud, port: http }
+            periodSeconds: 20
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: gateway
+  labels: { app.kubernetes.io/name: gateway, app.kubernetes.io/part-of: servicecloud-ai }
+spec:
+  selector: { app.kubernetes.io/name: gateway }
+  ports:
+    - { name: http, port: 80, targetPort: http }

@@ -27,6 +27,9 @@ Homestead.yaml
 Thumbs.db
 /capturas
 
+# Configuración real de Kubernetes (solo en el servidor; la plantilla es k8s/servicecloud.env.example)
+/k8s/servicecloud.env
+
 # Microservicios (servicios/*)
 servicios/**/node_modules/
 __pycache__/

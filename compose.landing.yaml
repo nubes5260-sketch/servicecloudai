@@ -1,0 +1,32 @@
+# ServiceCloud AI — sitio comercial (landing) en el VPS de Hostinger, separado de la aplicación.
+#
+#   docker compose -f compose.landing.yaml up -d
+#
+# Sirve la carpeta landing/sitio (generada con "php artisan landing:exportar --app-url=https://app.servicecloud.tech")
+# con HTTPS automático. Los botones "Iniciar sesión" y "Probar gratis" llevan a la aplicación, que vive en
+# Kubernetes (AWS); ver k8s/README.md. Valores por defecto sobrescribibles en el .env del servidor:
+#   LANDING_DOMINIO=servicecloud.tech            (registros A de @ y www apuntando a la IP del VPS)
+#   LANDING_APP_URL=https://app.servicecloud.tech
+
+name: servicecloudai-landing
+
+services:
+  landing:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      DOMINIO: ${LANDING_DOMINIO:-servicecloud.tech}
+      APP_URL: ${LANDING_APP_URL:-https://app.servicecloud.tech}
+    volumes:
+      - ./landing/sitio:/srv:ro
+      - ./docker/caddy/Caddyfile.landing:/etc/caddy/Caddyfile:ro
+      - landing_data:/data      # certificados (no borrar: Let's Encrypt limita las emisiones)
+      - landing_config:/config
+
+volumes:
+  landing_data:
+  landing_config:

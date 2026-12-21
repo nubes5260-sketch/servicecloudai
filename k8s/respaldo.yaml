@@ -1,0 +1,52 @@
+# Respaldo diario de la base (Cloud SQL, Google Cloud) hacia Cloudflare R2: otra nube distinta de la que guarda
+# los datos. pg_dump en formato comprimido (-Fc) que se restaura con pg_restore. La retención (p. ej. 30 días)
+# se configura con una regla de ciclo de vida en el bucket de R2. Cloud SQL además guarda sus propios respaldos.
+# Respaldo manual:  kubectl -n servicecloud create job --from=cronjob/respaldo-bd respaldo-manual-$(date +%s)
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: respaldo-bd
+  labels: { app.kubernetes.io/name: respaldo-bd, app.kubernetes.io/part-of: servicecloud-ai }
+spec:
+  schedule: "0 3 * * *"
+  timeZone: America/Lima
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      ttlSecondsAfterFinished: 86400
+      template:
+        metadata:
+          labels: { app.kubernetes.io/name: respaldo-bd, app.kubernetes.io/part-of: servicecloud-ai }
+        spec:
+          restartPolicy: OnFailure
+          enableServiceLinks: false
+          containers:
+            - name: respaldo
+              image: postgres:17-alpine
+              envFrom:
+                - secretRef: { name: servicecloud-env }
+              env:
+                # R2 no necesita las sumas de verificación nuevas del AWS CLI
+                - { name: AWS_REQUEST_CHECKSUM_CALCULATION, value: when_required }
+                - { name: AWS_RESPONSE_CHECKSUM_VALIDATION, value: when_required }
+              command: ["/bin/sh", "-c"]
+              args:
+                - |
+                  set -eu
+                  : "${RESPALDOS_BUCKET:?Define RESPALDOS_BUCKET en el Secret servicecloud-env}"
+                  apk add --no-cache aws-cli >/dev/null
+                  archivo="servicecloud_ai_$(TZ=America/Lima date +%Y-%m-%d_%H%M).dump"
+                  echo "Respaldando ${DB_DATABASE} de ${DB_HOST}..."
+                  PGPASSWORD="$DB_PASSWORD" PGSSLMODE="${DB_SSLMODE:-require}" \
+                    pg_dump -h "$DB_HOST" -p "${DB_PORT:-5432}" -U "$DB_USERNAME" -d "$DB_DATABASE" \
+                    -Fc --no-owner --no-privileges -f "/tmp/${archivo}"
+                  ls -lh "/tmp/${archivo}"
+                  aws s3 cp "/tmp/${archivo}" "s3://${RESPALDOS_BUCKET}/postgres/${archivo}" \
+                    --endpoint-url "$AWS_ENDPOINT" --region "${AWS_DEFAULT_REGION:-auto}" --only-show-errors
+                  echo "Respaldo subido a R2: ${RESPALDOS_BUCKET}/postgres/${archivo}"
+              resources:
+                requests: { cpu: 50m, memory: 64Mi }
+                limits: { memory: 512Mi }

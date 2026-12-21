@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\PlanSaas;
 use App\Support\CatalogoPlanes;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
@@ -22,8 +23,12 @@ class InicioController extends Controller
         return $this->landing();
     }
 
-    public function landing(): View
+    public function landing(): View|RedirectResponse
     {
+        if ($sitio = config('servicecloud.landing_url')) {
+            return redirect()->away($sitio);
+        }
+
         return view('landing', ['planes' => self::planes()]);
     }
 

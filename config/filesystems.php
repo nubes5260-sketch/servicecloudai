@@ -56,6 +56,10 @@ return [
             'url' => env('AWS_URL'),
             'endpoint' => env('AWS_ENDPOINT'),
             'use_path_style_endpoint' => env('AWS_USE_PATH_STYLE_ENDPOINT', false),
+            // Proveedores compatibles con S3 (Cloudflare R2, MinIO): "when_required" evita sumas de verificación
+            // que algunos no aceptan. En AWS S3 se deja el valor por defecto del SDK.
+            'request_checksum_calculation' => env('AWS_REQUEST_CHECKSUM_CALCULATION', 'when_supported'),
+            'response_checksum_validation' => env('AWS_RESPONSE_CHECKSUM_VALIDATION', 'when_supported'),
             'throw' => false,
             'report' => false,
         ],

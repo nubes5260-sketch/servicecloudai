@@ -1,0 +1,15 @@
+# Emisor de certificados de Let's Encrypt para cert-manager (desafío HTTP-01 a través de Traefik).
+# Se aplica una sola vez después de instalar cert-manager (k8s/instalar-k3s.sh).
+apiVersion: cert-manager.io/v1
+kind: ClusterIssuer
+metadata:
+  name: letsencrypt
+spec:
+  acme:
+    server: https://acme-v02.api.letsencrypt.org/directory
+    privateKeySecretRef:
+      name: letsencrypt-cuenta
+    solvers:
+      - http01:
+          ingress:
+            ingressClassName: traefik

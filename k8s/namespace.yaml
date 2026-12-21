@@ -1,0 +1,7 @@
+# Espacio de nombres de ServiceCloud AI en el clúster (k3s en la EC2 de AWS)
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: servicecloud
+  labels:
+    app.kubernetes.io/part-of: servicecloud-ai

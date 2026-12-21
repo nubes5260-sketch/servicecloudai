@@ -1,0 +1,25 @@
+# ServiceCloud AI — landing estática (compose.landing.yaml). HTTPS automático con Let's Encrypt.
+
+www.{$DOMINIO} {
+	redir https://{$DOMINIO}{uri} permanent
+}
+
+{$DOMINIO} {
+	root * /srv
+	encode zstd gzip
+
+	# Enlaces antiguos o guardados de la aplicación: se envían al dominio de la app
+	redir /login* {$APP_URL}{uri}
+	redir /registro* {$APP_URL}{uri}
+	redir /tickets* {$APP_URL}{uri}
+	redir /api/* {$APP_URL}{uri}
+
+	header /css/* Cache-Control "public, max-age=86400"
+	header {
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		-Server
+	}
+
+	file_server
+}

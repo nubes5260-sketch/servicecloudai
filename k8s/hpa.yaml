@@ -1,0 +1,47 @@
+# Escalado horizontal automático: si el uso de CPU promedio supera el objetivo, Kubernetes crea más copias
+# (hasta maxReplicas) y las quita cuando baja la carga. Usa metrics-server, incluido en k3s.
+# Ver: kubectl -n servicecloud get hpa
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: app
+spec:
+  scaleTargetRef: { apiVersion: apps/v1, kind: Deployment, name: app }
+  minReplicas: 1
+  maxReplicas: 3
+  metrics:
+    - type: Resource
+      resource: { name: cpu, target: { type: Utilization, averageUtilization: 70 } }
+  behavior:
+    scaleDown:
+      stabilizationWindowSeconds: 180
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: ia
+spec:
+  scaleTargetRef: { apiVersion: apps/v1, kind: Deployment, name: ia }
+  minReplicas: 1
+  maxReplicas: 2
+  metrics:
+    - type: Resource
+      resource: { name: cpu, target: { type: Utilization, averageUtilization: 75 } }
+  behavior:
+    scaleDown:
+      stabilizationWindowSeconds: 180
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: reportes
+spec:
+  scaleTargetRef: { apiVersion: apps/v1, kind: Deployment, name: reportes }
+  minReplicas: 1
+  maxReplicas: 2
+  metrics:
+    - type: Resource
+      resource: { name: cpu, target: { type: Utilization, averageUtilization: 75 } }
+  behavior:
+    scaleDown:
+      stabilizationWindowSeconds: 180

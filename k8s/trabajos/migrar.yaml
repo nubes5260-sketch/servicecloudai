@@ -1,0 +1,28 @@
+# Migraciones de Laravel (php artisan migrate --force) antes de cada despliegue. Lo aplica k8s/desplegar.sh;
+# no está en kustomization.yaml porque un Job no se puede modificar: se borra y se vuelve a crear.
+# Nunca ejecutar migrate:fresh ni db:wipe contra Cloud SQL: borran todos los datos.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: migrar
+  namespace: servicecloud
+  labels: { app.kubernetes.io/name: migrar, app.kubernetes.io/part-of: servicecloud-ai }
+spec:
+  backoffLimit: 1
+  ttlSecondsAfterFinished: 3600
+  template:
+    metadata:
+      labels: { app.kubernetes.io/name: migrar, app.kubernetes.io/part-of: servicecloud-ai }
+    spec:
+      restartPolicy: Never
+      enableServiceLinks: false
+      containers:
+        - name: migrar
+          image: servicecloudai:prod
+          imagePullPolicy: Never
+          command: ["php", "/var/www/html/artisan", "migrate", "--force", "--no-interaction"]
+          envFrom:
+            - secretRef: { name: servicecloud-env }
+          env:
+            - { name: DB_CONNECTION, value: pgsql }
+            - { name: AUTORUN_ENABLED, value: "false" }

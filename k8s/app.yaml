@@ -1,0 +1,88 @@
+# API Core + interfaz web (Laravel) y programador de tareas. Misma imagen que compose.prod.yaml (etapa production).
+# Sin volúmenes: la base está en Cloud SQL (Google Cloud) y los adjuntos en Cloudflare R2, así que los pods
+# no guardan estado y el HPA (hpa.yaml) puede crear o quitar copias. Las migraciones las corre el Job "migrar".
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: app
+  labels: { app.kubernetes.io/name: app, app.kubernetes.io/part-of: servicecloud-ai }
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app.kubernetes.io/name: app }
+  strategy:
+    type: RollingUpdate
+    rollingUpdate: { maxSurge: 1, maxUnavailable: 0 }
+  template:
+    metadata:
+      labels: { app.kubernetes.io/name: app, app.kubernetes.io/part-of: servicecloud-ai }
+    spec:
+      terminationGracePeriodSeconds: 30
+      enableServiceLinks: false   # sin variables *_PORT automáticas (chocan con PORT y APP_PORT)
+      containers:
+        - name: app
+          image: servicecloudai:prod
+          imagePullPolicy: Never          # la imagen se construye en el servidor y se importa en k3s (desplegar.sh)
+          ports:
+            - { name: http, containerPort: 8080 }
+          envFrom:
+            - secretRef: { name: servicecloud-env }
+          env:
+            - { name: DB_CONNECTION, value: pgsql }
+            - { name: AUTORUN_LARAVEL_MIGRATION, value: "false" }   # las ejecuta el Job "migrar", no cada copia
+          resources:
+            requests: { cpu: 250m, memory: 256Mi }
+            limits: { memory: 640Mi }
+          startupProbe:
+            httpGet: { path: /up, port: http }
+            periodSeconds: 5
+            failureThreshold: 36            # hasta 3 min para generar las cachés al arrancar
+          readinessProbe:
+            httpGet: { path: /up, port: http }
+            periodSeconds: 10
+            timeoutSeconds: 5
+          livenessProbe:
+            httpGet: { path: /up, port: http }
+            periodSeconds: 20
+            timeoutSeconds: 5
+            failureThreshold: 3
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: app
+  labels: { app.kubernetes.io/name: app, app.kubernetes.io/part-of: servicecloud-ai }
+spec:
+  selector: { app.kubernetes.io/name: app }
+  ports:
+    - { name: http, port: 8080, targetPort: http }
+---
+# Programador: sla:revisar, contratos, suscripciones, cierre automático y avisos. Una sola copia siempre.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: scheduler
+  labels: { app.kubernetes.io/name: scheduler, app.kubernetes.io/part-of: servicecloud-ai }
+spec:
+  replicas: 1
+  strategy: { type: Recreate }
+  selector:
+    matchLabels: { app.kubernetes.io/name: scheduler }
+  template:
+    metadata:
+      labels: { app.kubernetes.io/name: scheduler, app.kubernetes.io/part-of: servicecloud-ai }
+    spec:
+      enableServiceLinks: false   # sin variables *_PORT automáticas (chocan con PORT y APP_PORT)
+      containers:
+        - name: scheduler
+          image: servicecloudai:prod
+          imagePullPolicy: Never
+          command: ["php", "/var/www/html/artisan", "schedule:work"]
+          envFrom:
+            - secretRef: { name: servicecloud-env }
+          env:
+            - { name: DB_CONNECTION, value: pgsql }
+            - { name: AUTORUN_ENABLED, value: "false" }
+          resources:
+            requests: { cpu: 50m, memory: 128Mi }
+            limits: { memory: 384Mi }

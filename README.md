@@ -124,6 +124,7 @@ PostgreSQL 17 con un esquema normalizado de 46 tablas, multi-tenant, con FK comp
 | Servidor con Docker (VPS) | `compose.prod.yaml` + `compose.https.yaml` (HTTPS con Caddy) y `.env` creado desde `.env.produccion.example` |
 | Máquina virtual de Google Compute Engine | Los mismos archivos que el VPS |
 | **Microservicios en Hostinger, Google Cloud, AWS y Railway** | `compose.prod.yaml` + `compose.microservicios.yaml` (VMs) o `railway.json` por servicio — guía `docs/DESPLIEGUE-MULTINUBE.md` |
+| **Producción en varias nubes (actual)** | App en **Kubernetes** (k3s en AWS EC2), base en **Cloud SQL** (Google Cloud), adjuntos y respaldos en **Cloudflare R2**, landing en el **VPS de Hostinger** (`compose.landing.yaml`) — guía [`k8s/README.md`](k8s/README.md) |
 
 ```bash
 docker build --target production -t servicecloudai:prod .
@@ -143,7 +144,8 @@ docker compose -f compose.prod.yaml exec app php artisan migrate:fresh --seed --
 
 - **Microservicios:** API Core (Laravel: web, tickets, SLA, `/api/v1`), API de IA (`servicios/ia`, Python/FastAPI: NLP, RAG, logs, asistente) y API de Reportes (`servicios/reportes`, Node.js/Express: reportes, KPIs, latencia de BD), detrás de un API Gateway (`servicios/gateway`, Nginx). Se autentican entre sí con una clave compartida y propagan el contexto del usuario; si la IA o Reportes caen, el Core sigue funcionando.
 - **API REST versionada** (`/api/v1`, `/api/ia/v1`, `/api/reportes/v1`) con el mismo token Bearer: `docs/API.md`.
-- **Contenedores sin estado:** la sesión, la caché y la cola van en la base de datos; los adjuntos, en un volumen. El programador de tareas corre en su propio contenedor (`scheduler`).
+- **Contenedores sin estado:** la sesión, la caché y la cola van en la base de datos; los adjuntos, en un volumen o en almacenamiento de objetos (R2/S3, `ADJUNTOS_DISK=s3`). El programador de tareas corre en su propio contenedor (`scheduler`). Por eso en Kubernetes la app escala con un HPA sin cambiar el código.
+- **Clasificación automática con IA:** al crear un ticket, el microservicio de IA lo clasifica (TF-IDF + regresión logística), le asigna la categoría si no tiene y sugiere la prioridad; cada organización puede desactivarlo en Configuración.
 - **Multi-tenant en la base:** cada registro pertenece a una organización y las FK compuestas impiden mezclar datos entre organizaciones.
 
 ## Estructura
@@ -159,6 +161,8 @@ database/sql/             Esquema v2 (46 tablas) cargado por una migración
 servicios/ia/             Microservicio de IA (Python 3.12, FastAPI, scikit-learn)
 servicios/reportes/       Microservicio de Reportes (Node.js 22, Express)
 servicios/gateway/        API Gateway (Nginx)
+k8s/                      Manifiestos de Kubernetes (k3s), scripts de instalación/despliegue y respaldo a R2
+landing/sitio/            Landing estática para Hostinger (php artisan landing:exportar)
 database/seeders/         Datos demo sintéticos
 resources/views/          Vistas Blade
 public/css, public/js     Estilos y JavaScript vanilla

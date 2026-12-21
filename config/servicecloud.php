@@ -120,10 +120,18 @@ return [
     ],
 
     /*
-    | Disco para adjuntos de tickets: local (storage/app/private) o s3 (compatible: AWS S3, MinIO,
-    | GCS en modo interoperable, Azure con gateway S3). En varias instancias usar s3.
+    | Disco para adjuntos de tickets: local (storage/app/private) o s3 (compatible: Cloudflare R2, AWS S3,
+    | MinIO, GCS en modo interoperable). En Kubernetes o con varias instancias usar s3 (en producción, R2).
+    | Para pasar los adjuntos existentes de un disco a otro: php artisan adjuntos:migrar.
     */
     'adjuntos_disco' => env('ADJUNTOS_DISK', 'local'),
+
+    /*
+    | Sitio comercial separado de la aplicación (p. ej. https://servicecloud.tech en el VPS de Hostinger,
+    | generado con php artisan landing:exportar). Si está definido, /inicio y la raíz para visitantes
+    | sin sesión redirigen ahí; vacío, la aplicación muestra su propia landing.
+    */
+    'landing_url' => env('LANDING_URL'),
 
     /*
     | Microservicios (Unidad II). El Core (esta app) llama a las APIs de IA y de Reportes con la

@@ -1,0 +1,12 @@
+# kubectl apply -k k8s   (lo ejecuta k8s/desplegar.sh). Todo va al espacio de nombres "servicecloud".
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: servicecloud
+resources:
+  - namespace.yaml
+  - app.yaml
+  - microservicios.yaml
+  - waha.yaml
+  - hpa.yaml
+  - ingress.yaml
+  - respaldo.yaml
