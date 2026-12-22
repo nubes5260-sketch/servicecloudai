@@ -16,7 +16,7 @@ Usuarios ──▶ servicecloud.tech (Hostinger: landing estática)
 app.servicecloud.tech ──▶ AWS EC2 · k3s
                            Traefik (Ingress, HTTPS con cert-manager)
                              └▶ gateway ─▶ app (HPA 1-3) · ia (HPA 1-2) · reportes (HPA 1-2)
-                                scheduler · waha (volumen) · CronJob respaldo-bd
+                                scheduler · redis (caché y sesiones) · waha (volumen) · CronJob respaldo-bd
                                    │ SSL                          │ S3 API
                                    ▼                              ▼
                        Google Cloud SQL (PostgreSQL 17)   Cloudflare R2: servicecloud-adjuntos
@@ -33,6 +33,7 @@ o reemplazar copias sin perder datos. Los respaldos quedan en una nube distinta 
 | `namespace.yaml` | Espacio de nombres `servicecloud` |
 | `app.yaml` | Deployment + Service de la API Core (Laravel) y Deployment del programador (`schedule:work`) |
 | `microservicios.yaml` | Deployments + Services de IA, Reportes y gateway |
+| `redis.yaml` | Redis dentro del clúster: caché, sesiones y límite de peticiones (no van a Cloud SQL) |
 | `waha.yaml` | WhatsApp (WAHA) con un volumen persistente para la sesión |
 | `hpa.yaml` | Escalado automático por CPU (app 1-3 copias, ia y reportes 1-2) |
 | `ingress.yaml` | Entrada pública por Traefik con HTTPS y redirección de HTTP a HTTPS |
@@ -161,6 +162,29 @@ y `git pull` en el VPS (no hace falta reiniciar Caddy).
 
 Detén (o elimina después de la presentación) la VM `servicecloud-vm`: ya no se usa, la base vive en Cloud SQL.
 Si la eliminas, libera también la IP estática `servicecloud-ip`, que se cobra aunque no esté asignada.
+
+## Latencia entre nubes
+
+La base está en otra nube: aunque Cloud SQL (us-east5) y la EC2 (us-east-2) están ambas en Ohio, el tráfico va por
+internet y cada viaje de ida y vuelta a la base tarda unos 23 ms (en una sola máquina es menos de 1 ms). Una petición
+de la API que hace 20 consultas pasa de unos 125 ms a casi 2 s si no se cuida el número de viajes. Por eso los
+manifiestos activan:
+
+| Ajuste | Dónde | Efecto |
+|---|---|---|
+| `DB_EMULATE_PREPARES=true` | `app.yaml` | Cada consulta es 1 viaje en lugar de 2 (preparar + ejecutar) |
+| `DB_PERSISTENT=true` | `app.yaml` (solo `app`) | Cada proceso de PHP-FPM reutiliza su conexión SSL en lugar de abrir una por petición |
+| `CACHE_STORE=redis`, `SESSION_DRIVER=redis` | `app.yaml` + `redis.yaml` | Caché, sesiones y límite de peticiones dejan de consultar la base |
+| `PHP_FPM_PM_MAX_CHILDREN=8`, `DB_POOL_MAX` (ia 3, reportes 4) | `app.yaml`, `microservicios.yaml` | Tope de conexiones abiertas: 3 copias × 8 + 2 × 3 + 2 × 4 + programador ≈ 40, por debajo del límite de Cloud SQL |
+
+PHP-FPM trabaja en modo *ondemand* (cierra los procesos inactivos a los 10 s), así que las conexiones persistentes no
+quedan abiertas sin uso. Si la instancia de Cloud SQL es muy pequeña, revisa su límite:
+
+```bash
+kubectl -n servicecloud exec deploy/app -- php artisan tinker --execute 'echo DB::selectOne("show max_connections")->max_connections;'
+```
+
+Redis guarda solo datos que se pueden regenerar (caché y sesiones); si se pierde, los usuarios vuelven a iniciar sesión.
 
 ## Operación diaria
 

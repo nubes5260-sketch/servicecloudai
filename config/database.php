@@ -97,6 +97,13 @@ return [
             'prefix_indexes' => true,
             'search_path' => 'public',
             'sslmode' => env('DB_SSLMODE', 'prefer'),
+            // Base en otra nube (Cloud SQL desde AWS): con consultas preparadas emuladas cada consulta hace un
+            // viaje de red en lugar de dos (preparar + ejecutar), y con conexiones persistentes cada proceso de PHP-FPM
+            // reutiliza su conexión SSL en lugar de abrir una nueva por petición. Desactivado por defecto; k8s/app.yaml lo activa.
+            'options' => extension_loaded('pdo_pgsql') ? array_filter([
+                PDO::ATTR_EMULATE_PREPARES => (bool) env('DB_EMULATE_PREPARES', false),
+                PDO::ATTR_PERSISTENT => (bool) env('DB_PERSISTENT', false),
+            ]) : [],
         ],
 
         'sqlsrv' => [

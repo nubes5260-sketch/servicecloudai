@@ -25,6 +25,7 @@ spec:
           env:
             - { name: CORE_URL, value: "http://app:8080" }
             - { name: WEB_CONCURRENCY, value: "2" }
+            - { name: DB_POOL_MAX, value: "3" }       # por proceso: 3 x 2 procesos x 2 copias = 12 conexiones
           resources:
             requests: { cpu: 200m, memory: 384Mi }
             limits: { memory: 900Mi }
@@ -75,6 +76,7 @@ spec:
             - secretRef: { name: servicecloud-env }
           env:
             - { name: CORE_URL, value: "http://app:8080" }
+            - { name: DB_POOL_MAX, value: "4" }       # 4 x 2 copias = 8 conexiones
           resources:
             requests: { cpu: 100m, memory: 128Mi }
             limits: { memory: 384Mi }

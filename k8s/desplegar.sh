@@ -57,6 +57,8 @@ kubectl -n "$NS" logs job/migrar --tail=20 || true
 
 echo "==> 5/5 Aplicando manifiestos y reiniciando los servicios"
 kubectl apply -k k8s
+# La app usa Redis para caché y sesiones: debe estar listo antes de reiniciarla
+kubectl -n "$NS" rollout status deployment/redis --timeout=300s
 kubectl -n "$NS" rollout restart deployment app scheduler ia reportes gateway
 for d in app ia reportes gateway scheduler; do
   kubectl -n "$NS" rollout status "deployment/${d}" --timeout=600s

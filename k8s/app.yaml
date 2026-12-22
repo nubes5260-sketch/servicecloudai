@@ -30,6 +30,14 @@ spec:
           env:
             - { name: DB_CONNECTION, value: pgsql }
             - { name: AUTORUN_LARAVEL_MIGRATION, value: "false" }   # las ejecuta el Job "migrar", no cada copia
+            # Rendimiento con la base en otra nube (ver redis.yaml y config/database.php)
+            - { name: DB_EMULATE_PREPARES, value: "true" }
+            - { name: DB_PERSISTENT, value: "true" }
+            - { name: PHP_FPM_PM_MAX_CHILDREN, value: "8" }   # 8 x 3 copias = 24 conexiones como máximo
+            - { name: CACHE_STORE, value: redis }
+            - { name: SESSION_DRIVER, value: redis }
+            - { name: REDIS_CLIENT, value: phpredis }
+            - { name: REDIS_HOST, value: redis }
           resources:
             requests: { cpu: 250m, memory: 256Mi }
             limits: { memory: 640Mi }
@@ -83,6 +91,12 @@ spec:
           env:
             - { name: DB_CONNECTION, value: pgsql }
             - { name: AUTORUN_ENABLED, value: "false" }
+            # Rendimiento con la base en otra nube (ver redis.yaml y config/database.php)
+            - { name: DB_EMULATE_PREPARES, value: "true" }
+            - { name: CACHE_STORE, value: redis }
+            - { name: SESSION_DRIVER, value: redis }
+            - { name: REDIS_CLIENT, value: phpredis }
+            - { name: REDIS_HOST, value: redis }
           resources:
             requests: { cpu: 50m, memory: 128Mi }
             limits: { memory: 384Mi }
