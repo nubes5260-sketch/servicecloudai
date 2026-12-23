@@ -31,11 +31,13 @@ class EstadoSistema
         $componentes = [
             'base_datos' => $this->medir(fn () => DB::selectOne('SELECT 1 AS ok')),
             'cache' => $this->medir(function () {
+                // Valor de texto: Redis devuelve los números como cadena ("1"), y la comparación es estricta
                 $clave = 'salud:sonda:'.Str::random(8);
-                Cache::put($clave, 1, 30);
+                $valor = Str::random(16);
+                Cache::put($clave, $valor, 30);
                 $leido = Cache::get($clave);
                 Cache::forget($clave);
-                if ($leido !== 1) {
+                if ($leido !== $valor) {
                     throw new \RuntimeException('La caché no devolvió el valor escrito.');
                 }
             }),
