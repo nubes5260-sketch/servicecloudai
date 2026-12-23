@@ -1,0 +1,313 @@
+{
+  "displayName": "ServiceCloud AI · Cloud SQL",
+  "mosaicLayout": {
+    "columns": 12,
+    "tiles": [
+      {
+        "xPos": 0, "yPos": 0, "width": 12, "height": 2,
+        "widget": {
+          "title": "Base de datos de ServiceCloud AI",
+          "text": {
+            "format": "MARKDOWN",
+            "content": "Instancia **__INSTANCIA__** (Cloud SQL para PostgreSQL 17, us-east5). La usan el Core, la IA, Reportes y el programador desde el clúster k3s de AWS (IP autorizada 13.58.48.2, SSL obligatorio). Umbrales en rojo = alertas de `observabilidad/gcp/politicas.json`."
+          }
+        }
+      },
+      {
+        "xPos": 0, "yPos": 2, "width": 3, "height": 3,
+        "widget": {
+          "title": "Estado (1 = en servicio)",
+          "scorecard": {
+            "timeSeriesQuery": {
+              "timeSeriesFilter": {
+                "filter": "metric.type=\"cloudsql.googleapis.com/database/up\" AND resource.type=\"cloudsql_database\" AND resource.label.\"database_id\"=\"__DATABASE_ID__\"",
+                "aggregation": { "alignmentPeriod": "60s", "perSeriesAligner": "ALIGN_MEAN" }
+              }
+            },
+            "thresholds": [{ "value": 1, "color": "RED", "direction": "BELOW", "label": "Caída" }],
+            "sparkChartView": { "sparkChartType": "SPARK_LINE" }
+          }
+        }
+      },
+      {
+        "xPos": 3, "yPos": 2, "width": 3, "height": 3,
+        "widget": {
+          "title": "CPU (fracción)",
+          "scorecard": {
+            "timeSeriesQuery": {
+              "timeSeriesFilter": {
+                "filter": "metric.type=\"cloudsql.googleapis.com/database/cpu/utilization\" AND resource.type=\"cloudsql_database\" AND resource.label.\"database_id\"=\"__DATABASE_ID__\"",
+                "aggregation": { "alignmentPeriod": "60s", "perSeriesAligner": "ALIGN_MEAN" }
+              }
+            },
+            "thresholds": [{ "value": 0.8, "color": "RED", "direction": "ABOVE", "label": "Alerta" }],
+            "sparkChartView": { "sparkChartType": "SPARK_LINE" }
+          }
+        }
+      },
+      {
+        "xPos": 6, "yPos": 2, "width": 3, "height": 3,
+        "widget": {
+          "title": "Memoria (fracción)",
+          "scorecard": {
+            "timeSeriesQuery": {
+              "timeSeriesFilter": {
+                "filter": "metric.type=\"cloudsql.googleapis.com/database/memory/utilization\" AND resource.type=\"cloudsql_database\" AND resource.label.\"database_id\"=\"__DATABASE_ID__\"",
+                "aggregation": { "alignmentPeriod": "60s", "perSeriesAligner": "ALIGN_MEAN" }
+              }
+            },
+            "thresholds": [{ "value": 0.9, "color": "YELLOW", "direction": "ABOVE", "label": "Alta" }],
+            "sparkChartView": { "sparkChartType": "SPARK_LINE" }
+          }
+        }
+      },
+      {
+        "xPos": 9, "yPos": 2, "width": 3, "height": 3,
+        "widget": {
+          "title": "Conexiones abiertas",
+          "scorecard": {
+            "timeSeriesQuery": {
+              "timeSeriesFilter": {
+                "filter": "metric.type=\"cloudsql.googleapis.com/database/postgresql/num_backends\" AND resource.type=\"cloudsql_database\" AND resource.label.\"database_id\"=\"__DATABASE_ID__\"",
+                "aggregation": { "alignmentPeriod": "60s", "perSeriesAligner": "ALIGN_MEAN", "crossSeriesReducer": "REDUCE_SUM" }
+              }
+            },
+            "thresholds": [{ "value": 300, "color": "RED", "direction": "ABOVE", "label": "Alerta" }],
+            "sparkChartView": { "sparkChartType": "SPARK_LINE" }
+          }
+        }
+      },
+      {
+        "xPos": 0, "yPos": 5, "width": 6, "height": 4,
+        "widget": {
+          "title": "CPU de la instancia (fracción, 1 = 100 %)",
+          "xyChart": {
+            "chartOptions": { "mode": "COLOR" },
+            "thresholds": [{ "value": 0.8, "color": "RED", "direction": "ABOVE", "label": "Alerta" }],
+            "dataSets": [{
+              "plotType": "LINE",
+              "minAlignmentPeriod": "60s",
+              "timeSeriesQuery": {
+                "timeSeriesFilter": {
+                  "filter": "metric.type=\"cloudsql.googleapis.com/database/cpu/utilization\" AND resource.type=\"cloudsql_database\" AND resource.label.\"database_id\"=\"__DATABASE_ID__\"",
+                  "aggregation": { "alignmentPeriod": "60s", "perSeriesAligner": "ALIGN_MEAN" }
+                }
+              }
+            }],
+            "yAxis": { "label": "fracción", "scale": "LINEAR" }
+          }
+        }
+      },
+      {
+        "xPos": 6, "yPos": 5, "width": 6, "height": 4,
+        "widget": {
+          "title": "Memoria usada (fracción de 8 GB)",
+          "xyChart": {
+            "chartOptions": { "mode": "COLOR" },
+            "dataSets": [{
+              "plotType": "LINE",
+              "minAlignmentPeriod": "60s",
+              "timeSeriesQuery": {
+                "timeSeriesFilter": {
+                  "filter": "metric.type=\"cloudsql.googleapis.com/database/memory/utilization\" AND resource.type=\"cloudsql_database\" AND resource.label.\"database_id\"=\"__DATABASE_ID__\"",
+                  "aggregation": { "alignmentPeriod": "60s", "perSeriesAligner": "ALIGN_MEAN" }
+                }
+              }
+            }],
+            "yAxis": { "label": "fracción", "scale": "LINEAR" }
+          }
+        }
+      },
+      {
+        "xPos": 0, "yPos": 9, "width": 6, "height": 4,
+        "widget": {
+          "title": "Conexiones abiertas por base de datos",
+          "xyChart": {
+            "chartOptions": { "mode": "COLOR" },
+            "thresholds": [{ "value": 300, "color": "RED", "direction": "ABOVE", "label": "Alerta" }],
+            "dataSets": [{
+              "plotType": "STACKED_AREA",
+              "minAlignmentPeriod": "60s",
+              "timeSeriesQuery": {
+                "timeSeriesFilter": {
+                  "filter": "metric.type=\"cloudsql.googleapis.com/database/postgresql/num_backends\" AND resource.type=\"cloudsql_database\" AND resource.label.\"database_id\"=\"__DATABASE_ID__\"",
+                  "aggregation": { "alignmentPeriod": "60s", "perSeriesAligner": "ALIGN_MEAN", "crossSeriesReducer": "REDUCE_SUM", "groupByFields": ["metric.label.database"] }
+                }
+              }
+            }],
+            "yAxis": { "label": "conexiones", "scale": "LINEAR" }
+          }
+        }
+      },
+      {
+        "xPos": 6, "yPos": 9, "width": 6, "height": 4,
+        "widget": {
+          "title": "Transacciones por segundo (confirmadas y revertidas)",
+          "xyChart": {
+            "chartOptions": { "mode": "COLOR" },
+            "dataSets": [{
+              "plotType": "LINE",
+              "minAlignmentPeriod": "60s",
+              "timeSeriesQuery": {
+                "timeSeriesFilter": {
+                  "filter": "metric.type=\"cloudsql.googleapis.com/database/postgresql/transaction_count\" AND resource.type=\"cloudsql_database\" AND resource.label.\"database_id\"=\"__DATABASE_ID__\"",
+                  "aggregation": { "alignmentPeriod": "60s", "perSeriesAligner": "ALIGN_RATE", "crossSeriesReducer": "REDUCE_SUM", "groupByFields": ["metric.label.transaction_type"] }
+                }
+              }
+            }],
+            "yAxis": { "label": "transacciones/s", "scale": "LINEAR" }
+          }
+        }
+      },
+      {
+        "xPos": 0, "yPos": 13, "width": 6, "height": 4,
+        "widget": {
+          "title": "Filas procesadas por segundo, por operación",
+          "xyChart": {
+            "chartOptions": { "mode": "COLOR" },
+            "dataSets": [{
+              "plotType": "LINE",
+              "minAlignmentPeriod": "60s",
+              "timeSeriesQuery": {
+                "timeSeriesFilter": {
+                  "filter": "metric.type=\"cloudsql.googleapis.com/database/postgresql/tuples_processed_count\" AND resource.type=\"cloudsql_database\" AND resource.label.\"database_id\"=\"__DATABASE_ID__\"",
+                  "aggregation": { "alignmentPeriod": "60s", "perSeriesAligner": "ALIGN_RATE", "crossSeriesReducer": "REDUCE_SUM", "groupByFields": ["metric.label.operation_type"] }
+                }
+              }
+            }],
+            "yAxis": { "label": "filas/s", "scale": "LINEAR" }
+          }
+        }
+      },
+      {
+        "xPos": 6, "yPos": 13, "width": 6, "height": 4,
+        "widget": {
+          "title": "Operaciones de disco por segundo",
+          "xyChart": {
+            "chartOptions": { "mode": "COLOR" },
+            "dataSets": [
+              {
+                "plotType": "LINE",
+                "legendTemplate": "Lecturas",
+                "minAlignmentPeriod": "60s",
+                "timeSeriesQuery": {
+                  "timeSeriesFilter": {
+                    "filter": "metric.type=\"cloudsql.googleapis.com/database/disk/read_ops_count\" AND resource.type=\"cloudsql_database\" AND resource.label.\"database_id\"=\"__DATABASE_ID__\"",
+                    "aggregation": { "alignmentPeriod": "60s", "perSeriesAligner": "ALIGN_RATE" }
+                  }
+                }
+              },
+              {
+                "plotType": "LINE",
+                "legendTemplate": "Escrituras",
+                "minAlignmentPeriod": "60s",
+                "timeSeriesQuery": {
+                  "timeSeriesFilter": {
+                    "filter": "metric.type=\"cloudsql.googleapis.com/database/disk/write_ops_count\" AND resource.type=\"cloudsql_database\" AND resource.label.\"database_id\"=\"__DATABASE_ID__\"",
+                    "aggregation": { "alignmentPeriod": "60s", "perSeriesAligner": "ALIGN_RATE" }
+                  }
+                }
+              }
+            ],
+            "yAxis": { "label": "operaciones/s", "scale": "LINEAR" }
+          }
+        }
+      },
+      {
+        "xPos": 0, "yPos": 17, "width": 6, "height": 4,
+        "widget": {
+          "title": "Tráfico de red (bytes por segundo)",
+          "xyChart": {
+            "chartOptions": { "mode": "COLOR" },
+            "dataSets": [
+              {
+                "plotType": "LINE",
+                "legendTemplate": "Recibidos",
+                "minAlignmentPeriod": "60s",
+                "timeSeriesQuery": {
+                  "timeSeriesFilter": {
+                    "filter": "metric.type=\"cloudsql.googleapis.com/database/network/received_bytes_count\" AND resource.type=\"cloudsql_database\" AND resource.label.\"database_id\"=\"__DATABASE_ID__\"",
+                    "aggregation": { "alignmentPeriod": "60s", "perSeriesAligner": "ALIGN_RATE" }
+                  }
+                }
+              },
+              {
+                "plotType": "LINE",
+                "legendTemplate": "Enviados",
+                "minAlignmentPeriod": "60s",
+                "timeSeriesQuery": {
+                  "timeSeriesFilter": {
+                    "filter": "metric.type=\"cloudsql.googleapis.com/database/network/sent_bytes_count\" AND resource.type=\"cloudsql_database\" AND resource.label.\"database_id\"=\"__DATABASE_ID__\"",
+                    "aggregation": { "alignmentPeriod": "60s", "perSeriesAligner": "ALIGN_RATE" }
+                  }
+                }
+              }
+            ],
+            "yAxis": { "label": "bytes/s", "scale": "LINEAR" }
+          }
+        }
+      },
+      {
+        "xPos": 6, "yPos": 17, "width": 6, "height": 4,
+        "widget": {
+          "title": "Disco usado (fracción de 10 GB)",
+          "xyChart": {
+            "chartOptions": { "mode": "COLOR" },
+            "thresholds": [{ "value": 0.8, "color": "RED", "direction": "ABOVE", "label": "Alerta" }],
+            "dataSets": [{
+              "plotType": "LINE",
+              "minAlignmentPeriod": "300s",
+              "timeSeriesQuery": {
+                "timeSeriesFilter": {
+                  "filter": "metric.type=\"cloudsql.googleapis.com/database/disk/utilization\" AND resource.type=\"cloudsql_database\" AND resource.label.\"database_id\"=\"__DATABASE_ID__\"",
+                  "aggregation": { "alignmentPeriod": "300s", "perSeriesAligner": "ALIGN_MEAN" }
+                }
+              }
+            }],
+            "yAxis": { "label": "fracción", "scale": "LINEAR" }
+          }
+        }
+      },
+      {
+        "xPos": 0, "yPos": 21, "width": 6, "height": 4,
+        "widget": {
+          "title": "Conexiones nuevas por segundo",
+          "xyChart": {
+            "chartOptions": { "mode": "COLOR" },
+            "dataSets": [{
+              "plotType": "LINE",
+              "minAlignmentPeriod": "60s",
+              "timeSeriesQuery": {
+                "timeSeriesFilter": {
+                  "filter": "metric.type=\"cloudsql.googleapis.com/database/postgresql/new_connection_count\" AND resource.type=\"cloudsql_database\" AND resource.label.\"database_id\"=\"__DATABASE_ID__\"",
+                  "aggregation": { "alignmentPeriod": "60s", "perSeriesAligner": "ALIGN_RATE", "crossSeriesReducer": "REDUCE_SUM" }
+                }
+              }
+            }],
+            "yAxis": { "label": "conexiones/s", "scale": "LINEAR" }
+          }
+        }
+      },
+      {
+        "xPos": 6, "yPos": 21, "width": 6, "height": 4,
+        "widget": {
+          "title": "Interbloqueos (deadlocks) por minuto",
+          "xyChart": {
+            "chartOptions": { "mode": "COLOR" },
+            "dataSets": [{
+              "plotType": "STACKED_BAR",
+              "minAlignmentPeriod": "60s",
+              "timeSeriesQuery": {
+                "timeSeriesFilter": {
+                  "filter": "metric.type=\"cloudsql.googleapis.com/database/postgresql/deadlock_count\" AND resource.type=\"cloudsql_database\" AND resource.label.\"database_id\"=\"__DATABASE_ID__\"",
+                  "aggregation": { "alignmentPeriod": "60s", "perSeriesAligner": "ALIGN_DELTA", "crossSeriesReducer": "REDUCE_SUM" }
+                }
+              }
+            }],
+            "yAxis": { "label": "interbloqueos", "scale": "LINEAR" }
+          }
+        }
+      }
+    ]
+  }
+}

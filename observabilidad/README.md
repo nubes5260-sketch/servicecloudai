@@ -11,6 +11,7 @@ crean lo que vive en las consolas de Google Cloud y AWS.
 | `peticion_lenta` / `respuesta_5xx` | Middleware `TiempoRespuesta` | Registra las peticiones de más de `OBSERVABILIDAD_PETICION_LENTA_MS` ms y todo error 5xx. |
 | `salud:vigilar` | Scheduler, cada 5 minutos | Envía un correo tras 2 revisiones seguidas con fallas y otro cuando el servicio se recupera. |
 | `gcp-monitoreo.sh` | Google Cloud Monitoring | 4 *uptime checks*, 6 políticas de alerta, canal de correo y el tablero «ServiceCloud AI · Operación». |
+| `gcp-panel-cloudsql.sh` | Google Cloud Monitoring | Tablero «ServiceCloud AI · Cloud SQL» con 15 mosaicos de la base de datos (sin costo). |
 | `aws-alarmas.sh` | Amazon CloudWatch | 3 alarmas de la EC2 (falla del sistema con recuperación automática, CPU alta y créditos de CPU) y el tema SNS de correo. |
 
 ## 1. Configurar el correo de alertas de la aplicación
@@ -45,6 +46,17 @@ El script se puede ejecutar varias veces: si un recurso ya existe, lo deja como 
 
 Costo estimado: unos US$ 0.60 al mes por las 6 condiciones de alerta. Los checks (~105,000 ejecuciones al mes)
 caben en el millón gratuito por proyecto.
+
+### Tablero dedicado a Cloud SQL
+
+```bash
+bash observabilidad/gcp-panel-cloudsql.sh <instancia-cloud-sql>      # p. ej. servicecloud-db
+```
+
+Crea (o reemplaza) el tablero «ServiceCloud AI · Cloud SQL» (`gcp/panel-cloudsql.json`): estado, CPU, memoria y
+conexiones en tarjetas; CPU, memoria, conexiones por base, transacciones por segundo, filas procesadas por operación,
+operaciones de disco, tráfico de red, disco usado, conexiones nuevas e interbloqueos en gráficos. Los umbrales en rojo
+coinciden con las políticas de alerta. Los tableros no tienen costo.
 
 ## 3. Amazon CloudWatch (AWS CloudShell, región us-east-2)
 
