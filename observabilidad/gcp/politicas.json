@@ -1,0 +1,156 @@
+[
+  {
+    "displayName": "ServiceCloud AI · App no disponible (salud agregada)",
+    "documentation": {
+      "mimeType": "text/markdown",
+      "content": "La verificación de disponibilidad de https://app.servicecloud.tech/api/v1/salud falla desde 2 o más regiones.\n\n1. Abrir la URL en el navegador: el JSON indica qué componente falla (base_datos, cache, ia o reportes).\n2. En la EC2: `kubectl -n servicecloud get pods` y `kubectl -n servicecloud logs deploy/app --tail=100`.\n3. Si falla base_datos: revisar Cloud SQL (estado de la instancia y redes autorizadas).\n4. Reversión: `kubectl -n servicecloud rollout undo deploy/app`."
+    },
+    "combiner": "OR",
+    "conditions": [
+      {
+        "displayName": "Verificación fallida en 2 o más regiones",
+        "conditionThreshold": {
+          "filter": "metric.type=\"monitoring.googleapis.com/uptime_check/check_passed\" AND resource.type=\"uptime_url\" AND metric.label.\"check_id\"=\"__CHECK_SALUD__\"",
+          "aggregations": [
+            {
+              "alignmentPeriod": "1200s",
+              "perSeriesAligner": "ALIGN_NEXT_OLDER",
+              "crossSeriesReducer": "REDUCE_COUNT_FALSE",
+              "groupByFields": ["resource.label.*"]
+            }
+          ],
+          "comparison": "COMPARISON_GT",
+          "thresholdValue": 1,
+          "duration": "60s",
+          "trigger": { "count": 1 }
+        }
+      }
+    ],
+    "alertStrategy": { "autoClose": "1800s" },
+    "notificationChannels": ["__CANAL__"]
+  },
+  {
+    "displayName": "ServiceCloud AI · Landing no disponible",
+    "documentation": {
+      "mimeType": "text/markdown",
+      "content": "https://servicecloud.tech no responde desde 2 o más regiones. Revisar el VPS de Hostinger: `docker compose -f compose.landing.yaml ps` y `logs landing`."
+    },
+    "combiner": "OR",
+    "conditions": [
+      {
+        "displayName": "Verificación fallida en 2 o más regiones",
+        "conditionThreshold": {
+          "filter": "metric.type=\"monitoring.googleapis.com/uptime_check/check_passed\" AND resource.type=\"uptime_url\" AND metric.label.\"check_id\"=\"__CHECK_LANDING__\"",
+          "aggregations": [
+            {
+              "alignmentPeriod": "1200s",
+              "perSeriesAligner": "ALIGN_NEXT_OLDER",
+              "crossSeriesReducer": "REDUCE_COUNT_FALSE",
+              "groupByFields": ["resource.label.*"]
+            }
+          ],
+          "comparison": "COMPARISON_GT",
+          "thresholdValue": 1,
+          "duration": "60s",
+          "trigger": { "count": 1 }
+        }
+      }
+    ],
+    "alertStrategy": { "autoClose": "1800s" },
+    "notificationChannels": ["__CANAL__"]
+  },
+  {
+    "displayName": "ServiceCloud AI · Latencia alta de la app (> 2 s)",
+    "documentation": {
+      "mimeType": "text/markdown",
+      "content": "La latencia media de la verificación de disponibilidad supera 2 s durante 10 minutos. Comparar con el p95 de las pruebas (510 ms). Revisar `kubectl -n servicecloud top pods`, el HPA (`kubectl -n servicecloud get hpa`) y la CPU de Cloud SQL."
+    },
+    "combiner": "OR",
+    "conditions": [
+      {
+        "displayName": "Latencia media > 2000 ms por 10 min",
+        "conditionThreshold": {
+          "filter": "metric.type=\"monitoring.googleapis.com/uptime_check/request_latency\" AND resource.type=\"uptime_url\" AND metric.label.\"check_id\"=\"__CHECK_SALUD__\"",
+          "aggregations": [
+            { "alignmentPeriod": "300s", "perSeriesAligner": "ALIGN_MEAN", "crossSeriesReducer": "REDUCE_MEAN", "groupByFields": ["resource.label.host"] }
+          ],
+          "comparison": "COMPARISON_GT",
+          "thresholdValue": 2000,
+          "duration": "600s",
+          "trigger": { "count": 1 }
+        }
+      }
+    ],
+    "alertStrategy": { "autoClose": "1800s" },
+    "notificationChannels": ["__CANAL__"]
+  },
+  {
+    "displayName": "ServiceCloud AI · Cloud SQL con CPU alta (> 80 %)",
+    "documentation": {
+      "mimeType": "text/markdown",
+      "content": "La CPU de la instancia de Cloud SQL supera el 80 % durante 10 minutos. Revisar consultas lentas en Cloud SQL > Query insights y la carga de la app. Si es sostenido, subir el tipo de máquina."
+    },
+    "combiner": "OR",
+    "conditions": [
+      {
+        "displayName": "CPU > 80 % por 10 min",
+        "conditionThreshold": {
+          "filter": "metric.type=\"cloudsql.googleapis.com/database/cpu/utilization\" AND resource.type=\"cloudsql_database\" AND resource.label.\"database_id\"=\"__DATABASE_ID__\"",
+          "aggregations": [{ "alignmentPeriod": "300s", "perSeriesAligner": "ALIGN_MEAN" }],
+          "comparison": "COMPARISON_GT",
+          "thresholdValue": 0.8,
+          "duration": "600s",
+          "trigger": { "count": 1 }
+        }
+      }
+    ],
+    "alertStrategy": { "autoClose": "3600s" },
+    "notificationChannels": ["__CANAL__"]
+  },
+  {
+    "displayName": "ServiceCloud AI · Cloud SQL cerca del límite de conexiones",
+    "documentation": {
+      "mimeType": "text/markdown",
+      "content": "Hay más de 300 conexiones abiertas (límite max_connections = 400). El clúster usa como máximo unas 40 (PHP_FPM_PM_MAX_CHILDREN y pools de IA y Reportes): revisar si el HPA escaló de más o si hay conexiones colgadas (`SELECT state, count(*) FROM pg_stat_activity GROUP BY 1`)."
+    },
+    "combiner": "OR",
+    "conditions": [
+      {
+        "displayName": "Conexiones > 300 por 5 min",
+        "conditionThreshold": {
+          "filter": "metric.type=\"cloudsql.googleapis.com/database/postgresql/num_backends\" AND resource.type=\"cloudsql_database\" AND resource.label.\"database_id\"=\"__DATABASE_ID__\"",
+          "aggregations": [{ "alignmentPeriod": "60s", "perSeriesAligner": "ALIGN_MEAN", "crossSeriesReducer": "REDUCE_SUM", "groupByFields": ["resource.label.database_id"] }],
+          "comparison": "COMPARISON_GT",
+          "thresholdValue": 300,
+          "duration": "300s",
+          "trigger": { "count": 1 }
+        }
+      }
+    ],
+    "alertStrategy": { "autoClose": "3600s" },
+    "notificationChannels": ["__CANAL__"]
+  },
+  {
+    "displayName": "ServiceCloud AI · Cloud SQL con disco lleno (> 80 %)",
+    "documentation": {
+      "mimeType": "text/markdown",
+      "content": "El disco de Cloud SQL supera el 80 %. Activar el aumento automático de almacenamiento o ampliar el disco; revisar el tamaño de las tablas de logs y de IA."
+    },
+    "combiner": "OR",
+    "conditions": [
+      {
+        "displayName": "Disco > 80 % por 10 min",
+        "conditionThreshold": {
+          "filter": "metric.type=\"cloudsql.googleapis.com/database/disk/utilization\" AND resource.type=\"cloudsql_database\" AND resource.label.\"database_id\"=\"__DATABASE_ID__\"",
+          "aggregations": [{ "alignmentPeriod": "300s", "perSeriesAligner": "ALIGN_MEAN" }],
+          "comparison": "COMPARISON_GT",
+          "thresholdValue": 0.8,
+          "duration": "600s",
+          "trigger": { "count": 1 }
+        }
+      }
+    ],
+    "alertStrategy": { "autoClose": "3600s" },
+    "notificationChannels": ["__CANAL__"]
+  }
+]

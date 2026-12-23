@@ -27,6 +27,9 @@ use Illuminate\Support\Facades\Route;
 Route::get('/', InicioController::class)->name('dashboard');
 Route::get('/inicio', [InicioController::class, 'landing'])->name('landing');
 
+// --- Documentación interactiva de la API (Swagger UI sobre public/api-docs/openapi.yaml) ---
+Route::view('/api/docs', 'api.docs')->name('api.docs');
+
 // --- Autenticación ---
 Route::middleware('guest')->group(function () {
     Route::get('/registro', [RegistroController::class, 'create'])->name('registro');

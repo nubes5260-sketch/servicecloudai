@@ -156,4 +156,17 @@ return [
         'whatsapp' => env('NOTIFICACIONES_WHATSAPP', 'log'),
         'prefijo_pais' => env('NOTIFICACIONES_PREFIJO_PAIS', '51'),
     ],
+
+    /*
+    | Observabilidad (Unidad III). GET /api/v1/salud revisa base, caché, IA y Reportes; la tarea
+    | salud:vigilar (cada 5 min) lo registra en el log y, tras `fallas_para_alertar` revisiones
+    | seguidas con falla, avisa por correo a `alerta_correo` (lista separada por comas; vacío = solo log).
+    | El middleware TiempoRespuesta registra las peticiones lentas y las respuestas 5xx.
+    */
+    'observabilidad' => [
+        'alerta_correo' => env('OBSERVABILIDAD_ALERTA_CORREO'),
+        'fallas_para_alertar' => (int) env('OBSERVABILIDAD_FALLAS_PARA_ALERTAR', 2),
+        'peticion_lenta_ms' => (int) env('OBSERVABILIDAD_PETICION_LENTA_MS', 2000),
+        'timeout_segundos' => (float) env('OBSERVABILIDAD_TIMEOUT', 3),
+    ],
 ];

@@ -1,0 +1,155 @@
+{
+  "displayName": "ServiceCloud AI · Operación",
+  "mosaicLayout": {
+    "columns": 12,
+    "tiles": [
+      {
+        "xPos": 0, "yPos": 0, "width": 6, "height": 4,
+        "widget": {
+          "title": "Latencia de las verificaciones de disponibilidad (ms)",
+          "xyChart": {
+            "chartOptions": { "mode": "COLOR" },
+            "dataSets": [{
+              "plotType": "LINE",
+              "minAlignmentPeriod": "300s",
+              "timeSeriesQuery": {
+                "timeSeriesFilter": {
+                  "filter": "metric.type=\"monitoring.googleapis.com/uptime_check/request_latency\" AND resource.type=\"uptime_url\" AND resource.label.\"host\"=monitoring.regex.full_match(\".*servicecloud\\\\.tech\")",
+                  "aggregation": { "alignmentPeriod": "300s", "perSeriesAligner": "ALIGN_MEAN", "crossSeriesReducer": "REDUCE_MEAN", "groupByFields": ["metric.label.check_id"] }
+                }
+              }
+            }],
+            "yAxis": { "label": "ms", "scale": "LINEAR" }
+          }
+        }
+      },
+      {
+        "xPos": 6, "yPos": 0, "width": 6, "height": 4,
+        "widget": {
+          "title": "Verificaciones correctas (fracción por región)",
+          "xyChart": {
+            "chartOptions": { "mode": "COLOR" },
+            "dataSets": [{
+              "plotType": "LINE",
+              "minAlignmentPeriod": "300s",
+              "timeSeriesQuery": {
+                "timeSeriesFilter": {
+                  "filter": "metric.type=\"monitoring.googleapis.com/uptime_check/check_passed\" AND resource.type=\"uptime_url\" AND resource.label.\"host\"=monitoring.regex.full_match(\".*servicecloud\\\\.tech\")",
+                  "aggregation": { "alignmentPeriod": "300s", "perSeriesAligner": "ALIGN_FRACTION_TRUE", "crossSeriesReducer": "REDUCE_MEAN", "groupByFields": ["metric.label.check_id"] }
+                }
+              }
+            }],
+            "yAxis": { "label": "fracción", "scale": "LINEAR" }
+          }
+        }
+      },
+      {
+        "xPos": 0, "yPos": 4, "width": 6, "height": 4,
+        "widget": {
+          "title": "Cloud SQL · CPU (%)",
+          "xyChart": {
+            "chartOptions": { "mode": "COLOR" },
+            "thresholds": [{ "value": 0.8, "color": "RED", "direction": "ABOVE", "label": "Alerta" }],
+            "dataSets": [{
+              "plotType": "LINE",
+              "minAlignmentPeriod": "60s",
+              "timeSeriesQuery": {
+                "timeSeriesFilter": {
+                  "filter": "metric.type=\"cloudsql.googleapis.com/database/cpu/utilization\" AND resource.type=\"cloudsql_database\" AND resource.label.\"database_id\"=\"__DATABASE_ID__\"",
+                  "aggregation": { "alignmentPeriod": "60s", "perSeriesAligner": "ALIGN_MEAN" }
+                }
+              }
+            }],
+            "yAxis": { "label": "utilización", "scale": "LINEAR" }
+          }
+        }
+      },
+      {
+        "xPos": 6, "yPos": 4, "width": 6, "height": 4,
+        "widget": {
+          "title": "Cloud SQL · Conexiones abiertas",
+          "xyChart": {
+            "chartOptions": { "mode": "COLOR" },
+            "thresholds": [{ "value": 300, "color": "RED", "direction": "ABOVE", "label": "Alerta" }],
+            "dataSets": [{
+              "plotType": "STACKED_AREA",
+              "minAlignmentPeriod": "60s",
+              "timeSeriesQuery": {
+                "timeSeriesFilter": {
+                  "filter": "metric.type=\"cloudsql.googleapis.com/database/postgresql/num_backends\" AND resource.type=\"cloudsql_database\" AND resource.label.\"database_id\"=\"__DATABASE_ID__\"",
+                  "aggregation": { "alignmentPeriod": "60s", "perSeriesAligner": "ALIGN_MEAN", "crossSeriesReducer": "REDUCE_SUM", "groupByFields": ["metric.label.database"] }
+                }
+              }
+            }],
+            "yAxis": { "label": "conexiones", "scale": "LINEAR" }
+          }
+        }
+      },
+      {
+        "xPos": 0, "yPos": 8, "width": 4, "height": 4,
+        "widget": {
+          "title": "Cloud SQL · Memoria (%)",
+          "xyChart": {
+            "chartOptions": { "mode": "COLOR" },
+            "dataSets": [{
+              "plotType": "LINE",
+              "minAlignmentPeriod": "60s",
+              "timeSeriesQuery": {
+                "timeSeriesFilter": {
+                  "filter": "metric.type=\"cloudsql.googleapis.com/database/memory/utilization\" AND resource.type=\"cloudsql_database\" AND resource.label.\"database_id\"=\"__DATABASE_ID__\"",
+                  "aggregation": { "alignmentPeriod": "60s", "perSeriesAligner": "ALIGN_MEAN" }
+                }
+              }
+            }]
+          }
+        }
+      },
+      {
+        "xPos": 4, "yPos": 8, "width": 4, "height": 4,
+        "widget": {
+          "title": "Cloud SQL · Disco (%)",
+          "xyChart": {
+            "chartOptions": { "mode": "COLOR" },
+            "thresholds": [{ "value": 0.8, "color": "RED", "direction": "ABOVE", "label": "Alerta" }],
+            "dataSets": [{
+              "plotType": "LINE",
+              "minAlignmentPeriod": "300s",
+              "timeSeriesQuery": {
+                "timeSeriesFilter": {
+                  "filter": "metric.type=\"cloudsql.googleapis.com/database/disk/utilization\" AND resource.type=\"cloudsql_database\" AND resource.label.\"database_id\"=\"__DATABASE_ID__\"",
+                  "aggregation": { "alignmentPeriod": "300s", "perSeriesAligner": "ALIGN_MEAN" }
+                }
+              }
+            }]
+          }
+        }
+      },
+      {
+        "xPos": 8, "yPos": 8, "width": 4, "height": 4,
+        "widget": {
+          "title": "Cloud SQL · Bytes enviados a la app (salida)",
+          "xyChart": {
+            "chartOptions": { "mode": "COLOR" },
+            "dataSets": [{
+              "plotType": "LINE",
+              "minAlignmentPeriod": "300s",
+              "timeSeriesQuery": {
+                "timeSeriesFilter": {
+                  "filter": "metric.type=\"cloudsql.googleapis.com/database/network/sent_bytes_count\" AND resource.type=\"cloudsql_database\" AND resource.label.\"database_id\"=\"__DATABASE_ID__\"",
+                  "aggregation": { "alignmentPeriod": "300s", "perSeriesAligner": "ALIGN_RATE" }
+                }
+              }
+            }]
+          }
+        }
+      },
+      {
+        "xPos": 0, "yPos": 12, "width": 12, "height": 3,
+        "widget": {
+          "title": "Alertas activas",
+          "alertChart": { "name": "__POLITICA_SALUD__" }
+        }
+      }
+    ]
+  }
+}

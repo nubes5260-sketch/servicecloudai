@@ -1,0 +1,1255 @@
+{
+  "generado_en": "2026-12-22T04:47:35",
+  "corpus_semilla": {
+    "ejemplos": 96,
+    "por_clase": {
+      "rendimiento": 12,
+      "error_aplicacion": 10,
+      "conectividad": 10,
+      "acceso": 10,
+      "software": 10,
+      "hardware": 10,
+      "infraestructura": 10,
+      "correo": 10,
+      "seguridad": 14
+    }
+  },
+  "conjunto_prueba": {
+    "casos": 135,
+    "por_clase": {
+      "rendimiento": 15,
+      "error_aplicacion": 15,
+      "conectividad": 15,
+      "acceso": 15,
+      "software": 15,
+      "hardware": 15,
+      "infraestructura": 15,
+      "correo": 15,
+      "seguridad": 15
+    }
+  },
+  "clases": [
+    "rendimiento",
+    "error_aplicacion",
+    "conectividad",
+    "acceso",
+    "software",
+    "hardware",
+    "infraestructura",
+    "correo",
+    "seguridad"
+  ],
+  "validacion_cruzada": {
+    "Clase mayoritaria": {
+      "exactitud_media": 0.14583333333333334,
+      "exactitud_de": 0.0,
+      "f1_macro_media": 0.02828282828282828,
+      "f1_macro_de": 0.0
+    },
+    "Reglas por palabras clave": {
+      "exactitud_media": 0.26875,
+      "exactitud_de": 0.029380827501814148,
+      "f1_macro_media": 0.25392916213383127,
+      "f1_macro_de": 0.02723755258225543
+    },
+    "Naive Bayes (TF-IDF de palabras)": {
+      "exactitud_media": 0.38125,
+      "exactitud_de": 0.03809962978984779,
+      "f1_macro_media": 0.37803889121641904,
+      "f1_macro_de": 0.040934614510045014
+    },
+    "Regresión logística, solo palabras": {
+      "exactitud_media": 0.390625,
+      "exactitud_de": 0.03480891954125594,
+      "f1_macro_media": 0.39627442726206635,
+      "f1_macro_de": 0.03926560126405126
+    },
+    "Regresión logística, solo caracteres": {
+      "exactitud_media": 0.4708333333333333,
+      "exactitud_de": 0.026352313834736494,
+      "f1_macro_media": 0.47025730672198013,
+      "f1_macro_de": 0.024968377548936323
+    },
+    "ServiceCloud AI (TF-IDF híbrido + regresión logística)": {
+      "exactitud_media": 0.440625,
+      "exactitud_de": 0.02865372366080244,
+      "f1_macro_media": 0.44577413217633755,
+      "f1_macro_de": 0.02876024927828494
+    }
+  },
+  "prueba": {
+    "Clase mayoritaria": {
+      "exactitud": 0.1111111111111111,
+      "precision_macro": 0.012345679012345678,
+      "recall_macro": 0.1111111111111111,
+      "f1_macro": 0.022222222222222223,
+      "ic95": {
+        "exactitud": [
+          0.06666666666666667,
+          0.16314814814814715
+        ],
+        "f1_macro": [
+          0.013888888888888888,
+          0.031169654295107648
+        ]
+      },
+      "mcnemar_vs_produccion": {
+        "acierta_solo_produccion": 89,
+        "acierta_solo_base": 5,
+        "valor_p": 5.864483250086067e-21
+      }
+    },
+    "Reglas por palabras clave": {
+      "exactitud": 0.5555555555555556,
+      "precision_macro": 0.6629751421418087,
+      "recall_macro": 0.5555555555555556,
+      "f1_macro": 0.5695021672449625,
+      "ic95": {
+        "exactitud": [
+          0.4740740740740741,
+          0.6370370370370371
+        ],
+        "f1_macro": [
+          0.47259557520763595,
+          0.6431058812810453
+        ]
+      },
+      "mcnemar_vs_produccion": {
+        "acierta_solo_produccion": 29,
+        "acierta_solo_base": 5,
+        "valor_p": 3.8558151572942734e-05
+      }
+    },
+    "Naive Bayes (TF-IDF de palabras)": {
+      "exactitud": 0.6074074074074074,
+      "precision_macro": 0.6617390839613062,
+      "recall_macro": 0.6074074074074074,
+      "f1_macro": 0.6122580138155296,
+      "ic95": {
+        "exactitud": [
+          0.5259259259259259,
+          0.6814814814814815
+        ],
+        "f1_macro": [
+          0.5205525885261323,
+          0.6817484603030459
+        ]
+      },
+      "mcnemar_vs_produccion": {
+        "acierta_solo_produccion": 21,
+        "acierta_solo_base": 4,
+        "valor_p": 0.0009105205535888672
+      }
+    },
+    "Regresión logística, solo palabras": {
+      "exactitud": 0.6518518518518519,
+      "precision_macro": 0.6660563760666959,
+      "recall_macro": 0.6518518518518519,
+      "f1_macro": 0.6510745677581378,
+      "ic95": {
+        "exactitud": [
+          0.5777777777777777,
+          0.725925925925926
+        ],
+        "f1_macro": [
+          0.5664416209101595,
+          0.7194542679028029
+        ]
+      },
+      "mcnemar_vs_produccion": {
+        "acierta_solo_produccion": 15,
+        "acierta_solo_base": 4,
+        "valor_p": 0.0192108154296875
+      }
+    },
+    "Regresión logística, solo caracteres": {
+      "exactitud": 0.7037037037037037,
+      "precision_macro": 0.7266381766381766,
+      "recall_macro": 0.7037037037037037,
+      "f1_macro": 0.7056170167281279,
+      "ic95": {
+        "exactitud": [
+          0.6296296296296297,
+          0.7777777777777778
+        ],
+        "f1_macro": [
+          0.6246158656628679,
+          0.7755825166575177
+        ]
+      },
+      "mcnemar_vs_produccion": {
+        "acierta_solo_produccion": 7,
+        "acierta_solo_base": 3,
+        "valor_p": 0.34375
+      }
+    },
+    "ServiceCloud AI (TF-IDF híbrido + regresión logística)": {
+      "exactitud": 0.7333333333333333,
+      "precision_macro": 0.7391593519044499,
+      "recall_macro": 0.7333333333333334,
+      "f1_macro": 0.7295543873609007,
+      "ic95": {
+        "exactitud": [
+          0.6592592592592592,
+          0.8074074074074075
+        ],
+        "f1_macro": [
+          0.649607774232925,
+          0.7976294170992229
+        ]
+      }
+    }
+  },
+  "produccion": {
+    "por_clase": {
+      "rendimiento": {
+        "etiqueta": "Incidente de rendimiento",
+        "precision": 0.75,
+        "recall": 1.0,
+        "f1": 0.8571428571428571,
+        "soporte": 15
+      },
+      "error_aplicacion": {
+        "etiqueta": "Error funcional de aplicación",
+        "precision": 0.5555555555555556,
+        "recall": 0.6666666666666666,
+        "f1": 0.6060606060606061,
+        "soporte": 15
+      },
+      "conectividad": {
+        "etiqueta": "Falla de conectividad",
+        "precision": 0.8461538461538461,
+        "recall": 0.7333333333333333,
+        "f1": 0.7857142857142857,
+        "soporte": 15
+      },
+      "acceso": {
+        "etiqueta": "Gestión de accesos y cuentas",
+        "precision": 0.7058823529411765,
+        "recall": 0.8,
+        "f1": 0.75,
+        "soporte": 15
+      },
+      "software": {
+        "etiqueta": "Instalación o licencia de software",
+        "precision": 0.8461538461538461,
+        "recall": 0.7333333333333333,
+        "f1": 0.7857142857142857,
+        "soporte": 15
+      },
+      "hardware": {
+        "etiqueta": "Falla de hardware",
+        "precision": 0.6363636363636364,
+        "recall": 0.4666666666666667,
+        "f1": 0.5384615384615384,
+        "soporte": 15
+      },
+      "infraestructura": {
+        "etiqueta": "Incidente de infraestructura",
+        "precision": 0.7647058823529411,
+        "recall": 0.8666666666666667,
+        "f1": 0.8125,
+        "soporte": 15
+      },
+      "correo": {
+        "etiqueta": "Correo y colaboración",
+        "precision": 0.8333333333333334,
+        "recall": 0.6666666666666666,
+        "f1": 0.7407407407407407,
+        "soporte": 15
+      },
+      "seguridad": {
+        "etiqueta": "Incidente de seguridad",
+        "precision": 0.7142857142857143,
+        "recall": 0.6666666666666666,
+        "f1": 0.6896551724137931,
+        "soporte": 15
+      }
+    },
+    "matriz_confusion": [
+      [
+        15,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        2,
+        10,
+        0,
+        0,
+        0,
+        1,
+        0,
+        1,
+        1
+      ],
+      [
+        0,
+        1,
+        11,
+        1,
+        0,
+        1,
+        1,
+        0,
+        0
+      ],
+      [
+        1,
+        1,
+        0,
+        12,
+        0,
+        0,
+        0,
+        0,
+        1
+      ],
+      [
+        0,
+        2,
+        0,
+        0,
+        11,
+        1,
+        0,
+        1,
+        0
+      ],
+      [
+        0,
+        2,
+        2,
+        0,
+        1,
+        7,
+        3,
+        0,
+        0
+      ],
+      [
+        1,
+        1,
+        0,
+        0,
+        0,
+        0,
+        13,
+        0,
+        0
+      ],
+      [
+        1,
+        1,
+        0,
+        1,
+        0,
+        0,
+        0,
+        10,
+        2
+      ],
+      [
+        0,
+        0,
+        0,
+        3,
+        1,
+        1,
+        0,
+        0,
+        10
+      ]
+    ],
+    "exactitud_top2": 0.8592592592592593,
+    "calibracion": {
+      "intervalos": [
+        {
+          "desde": 0.0,
+          "hasta": 0.2,
+          "casos": 10,
+          "confianza_media": 0.17488,
+          "exactitud": 0.5
+        },
+        {
+          "desde": 0.2,
+          "hasta": 0.4,
+          "casos": 57,
+          "confianza_media": 0.2889473684210526,
+          "exactitud": 0.5789473684210527
+        },
+        {
+          "desde": 0.4,
+          "hasta": 0.6000000000000001,
+          "casos": 45,
+          "confianza_media": 0.4997533333333334,
+          "exactitud": 0.8666666666666667
+        },
+        {
+          "desde": 0.6000000000000001,
+          "hasta": 0.8,
+          "casos": 19,
+          "confianza_media": 0.6795210526315789,
+          "exactitud": 0.9473684210526315
+        },
+        {
+          "desde": 0.8,
+          "hasta": 1.0,
+          "casos": 4,
+          "confianza_media": 0.8279,
+          "exactitud": 1.0
+        }
+      ],
+      "ece": 0.31162814814814815
+    },
+    "errores": [
+      {
+        "titulo": "El sistema duplica los pedidos al guardar",
+        "real": "error_aplicacion",
+        "predicho": "rendimiento",
+        "confianza": 0.5453,
+        "alternativa": "Error funcional de aplicación"
+      },
+      {
+        "titulo": "No carga la pantalla de ingreso de mercadería",
+        "real": "error_aplicacion",
+        "predicho": "hardware",
+        "confianza": 0.3011,
+        "alternativa": "Incidente de rendimiento"
+      },
+      {
+        "titulo": "La fecha de vencimiento se guarda con un día menos",
+        "real": "error_aplicacion",
+        "predicho": "rendimiento",
+        "confianza": 0.2708,
+        "alternativa": "Error funcional de aplicación"
+      },
+      {
+        "titulo": "El tipo de cambio no se actualiza en las cotizaciones",
+        "real": "error_aplicacion",
+        "predicho": "correo",
+        "confianza": 0.2965,
+        "alternativa": "Error funcional de aplicación"
+      },
+      {
+        "titulo": "Montos en cero en el estado de cuenta del portal",
+        "real": "error_aplicacion",
+        "predicho": "seguridad",
+        "confianza": 0.2611,
+        "alternativa": "Incidente de infraestructura"
+      },
+      {
+        "titulo": "No abre ninguna página web",
+        "real": "conectividad",
+        "predicho": "infraestructura",
+        "confianza": 0.198,
+        "alternativa": "Error funcional de aplicación"
+      },
+      {
+        "titulo": "El switch de contabilidad tiene las luces apagadas",
+        "real": "conectividad",
+        "predicho": "acceso",
+        "confianza": 0.2577,
+        "alternativa": "Falla de conectividad"
+      },
+      {
+        "titulo": "No llego a la impresora de red",
+        "real": "conectividad",
+        "predicho": "hardware",
+        "confianza": 0.5289,
+        "alternativa": "Falla de conectividad"
+      },
+      {
+        "titulo": "Problemas con el proxy corporativo",
+        "real": "conectividad",
+        "predicho": "error_aplicacion",
+        "confianza": 0.3877,
+        "alternativa": "Incidente de rendimiento"
+      },
+      {
+        "titulo": "El autenticador no acepta mis códigos",
+        "real": "acceso",
+        "predicho": "rendimiento",
+        "confianza": 0.2544,
+        "alternativa": "Error funcional de aplicación"
+      },
+      {
+        "titulo": "La gerente no puede aprobar órdenes de compra",
+        "real": "acceso",
+        "predicho": "error_aplicacion",
+        "confianza": 0.2646,
+        "alternativa": "Gestión de accesos y cuentas"
+      },
+      {
+        "titulo": "Quitar privilegios de administrador a un usuario",
+        "real": "acceso",
+        "predicho": "seguridad",
+        "confianza": 0.2772,
+        "alternativa": "Gestión de accesos y cuentas"
+      },
+      {
+        "titulo": "Excel se cierra al abrir macros",
+        "real": "software",
+        "predicho": "error_aplicacion",
+        "confianza": 0.4938,
+        "alternativa": "Incidente de rendimiento"
+      },
+      {
+        "titulo": "Falta el programa de firma digital",
+        "real": "software",
+        "predicho": "correo",
+        "confianza": 0.2267,
+        "alternativa": "Instalación o licencia de software"
+      },
+      {
+        "titulo": "Driver de la impresora térmica",
+        "real": "software",
+        "predicho": "hardware",
+        "confianza": 0.5694,
+        "alternativa": "Instalación o licencia de software"
+      },
+      {
+        "titulo": "Mi PC tiene un sistema operativo sin soporte",
+        "real": "software",
+        "predicho": "error_aplicacion",
+        "confianza": 0.1995,
+        "alternativa": "Incidente de rendimiento"
+      },
+      {
+        "titulo": "El escáner de documentos no jala las hojas",
+        "real": "hardware",
+        "predicho": "error_aplicacion",
+        "confianza": 0.2027,
+        "alternativa": "Correo y colaboración"
+      },
+      {
+        "titulo": "El UPS del área pita constantemente",
+        "real": "hardware",
+        "predicho": "infraestructura",
+        "confianza": 0.2975,
+        "alternativa": "Falla de hardware"
+      },
+      {
+        "titulo": "La PC se reinicia sola varias veces al día",
+        "real": "hardware",
+        "predicho": "infraestructura",
+        "confianza": 0.1666,
+        "alternativa": "Incidente de rendimiento"
+      },
+      {
+        "titulo": "El proyector de la sala de directorio no da imagen",
+        "real": "hardware",
+        "predicho": "conectividad",
+        "confianza": 0.2816,
+        "alternativa": "Incidente de seguridad"
+      },
+      {
+        "titulo": "La multifuncional muestra 'error de fusor'",
+        "real": "hardware",
+        "predicho": "error_aplicacion",
+        "confianza": 0.4382,
+        "alternativa": "Incidente de rendimiento"
+      },
+      {
+        "titulo": "El lector de huella de asistencia no reconoce",
+        "real": "hardware",
+        "predicho": "software",
+        "confianza": 0.2315,
+        "alternativa": "Incidente de seguridad"
+      },
+      {
+        "titulo": "Auriculares con el micrófono dañado",
+        "real": "hardware",
+        "predicho": "conectividad",
+        "confianza": 0.1498,
+        "alternativa": "Incidente de seguridad"
+      },
+      {
+        "titulo": "El disco externo de respaldo no es reconocido",
+        "real": "hardware",
+        "predicho": "infraestructura",
+        "confianza": 0.2627,
+        "alternativa": "Falla de hardware"
+      },
+      {
+        "titulo": "Replicación de base de datos atrasada",
+        "real": "infraestructura",
+        "predicho": "rendimiento",
+        "confianza": 0.3237,
+        "alternativa": "Incidente de infraestructura"
+      },
+      {
+        "titulo": "Los controladores de dominio no replican",
+        "real": "infraestructura",
+        "predicho": "error_aplicacion",
+        "confianza": 0.2181,
+        "alternativa": "Falla de conectividad"
+      },
+      {
+        "titulo": "Crear lista de distribución para el área comercial",
+        "real": "correo",
+        "predicho": "rendimiento",
+        "confianza": 0.2504,
+        "alternativa": "Gestión de accesos y cuentas"
+      },
+      {
+        "titulo": "Configurar el correo corporativo en mi celular",
+        "real": "correo",
+        "predicho": "seguridad",
+        "confianza": 0.5161,
+        "alternativa": "Correo y colaboración"
+      },
+      {
+        "titulo": "Recuperar un correo eliminado",
+        "real": "correo",
+        "predicho": "seguridad",
+        "confianza": 0.3322,
+        "alternativa": "Error funcional de aplicación"
+      },
+      {
+        "titulo": "Respuesta automática por vacaciones",
+        "real": "correo",
+        "predicho": "error_aplicacion",
+        "confianza": 0.2552,
+        "alternativa": "Incidente de seguridad"
+      },
+      {
+        "titulo": "El tamaño máximo de adjunto es muy pequeño",
+        "real": "correo",
+        "predicho": "acceso",
+        "confianza": 0.1351,
+        "alternativa": "Incidente de rendimiento"
+      },
+      {
+        "titulo": "Contraseñas guardadas en un archivo público",
+        "real": "seguridad",
+        "predicho": "acceso",
+        "confianza": 0.3021,
+        "alternativa": "Correo y colaboración"
+      },
+      {
+        "titulo": "Alguien usó mi usuario fuera del horario",
+        "real": "seguridad",
+        "predicho": "acceso",
+        "confianza": 0.3081,
+        "alternativa": "Incidente de seguridad"
+      },
+      {
+        "titulo": "Perdí mi laptop corporativa en un taxi",
+        "real": "seguridad",
+        "predicho": "hardware",
+        "confianza": 0.3799,
+        "alternativa": "Incidente de seguridad"
+      },
+      {
+        "titulo": "Extensión sospechosa en el navegador",
+        "real": "seguridad",
+        "predicho": "software",
+        "confianza": 0.2419,
+        "alternativa": "Incidente de seguridad"
+      },
+      {
+        "titulo": "Router con contraseña de fábrica",
+        "real": "seguridad",
+        "predicho": "acceso",
+        "confianza": 0.6717,
+        "alternativa": "Incidente de seguridad"
+      }
+    ],
+    "latencia_ms": {
+      "mediana": 3.516463009873405,
+      "p95": 4.638724496180657
+    }
+  },
+  "prioridad": {
+    "distribucion_real": {
+      "alta": 38,
+      "media": 55,
+      "baja": 27,
+      "critica": 15
+    },
+    "produccion": {
+      "exactitud": 0.26666666666666666,
+      "error_absoluto_medio": 0.9851851851851852,
+      "exactitud_a_un_nivel": 0.7703703703703704,
+      "kappa_ponderado": 0.21190670915705467
+    },
+    "siempre_media": {
+      "exactitud": 0.4074074074074074,
+      "error_absoluto_medio": 0.7037037037037037,
+      "exactitud_a_un_nivel": 0.8888888888888888,
+      "kappa_ponderado": 0.0
+    },
+    "matriz": [
+      [
+        17,
+        7,
+        3,
+        0
+      ],
+      [
+        42,
+        11,
+        2,
+        0
+      ],
+      [
+        19,
+        11,
+        8,
+        0
+      ],
+      [
+        3,
+        6,
+        6,
+        0
+      ]
+    ],
+    "subestima_criticas": 9
+  },
+  "rag": {
+    "articulos": 7,
+    "fragmentos": 22,
+    "dimensiones_lsa": 11,
+    "consultas": {
+      "directas": 22,
+      "parafraseadas": 14
+    },
+    "variantes": {
+      "directas": {
+        "Solo léxica (TF-IDF)": {
+          "hit@1": 1.0,
+          "hit@3": 1.0,
+          "mrr": 1.0
+        },
+        "Solo semántica (LSA)": {
+          "hit@1": 1.0,
+          "hit@3": 1.0,
+          "mrr": 1.0
+        },
+        "Híbrida sin bono de título": {
+          "hit@1": 1.0,
+          "hit@3": 1.0,
+          "mrr": 1.0
+        },
+        "Híbrida de producción (0,55 LSA + 0,45 TF-IDF + título)": {
+          "hit@1": 1.0,
+          "hit@3": 1.0,
+          "mrr": 1.0
+        }
+      },
+      "parafraseadas": {
+        "Solo léxica (TF-IDF)": {
+          "hit@1": 0.7142857142857143,
+          "hit@3": 0.8571428571428571,
+          "mrr": 0.8035714285714286
+        },
+        "Solo semántica (LSA)": {
+          "hit@1": 0.5714285714285714,
+          "hit@3": 0.9285714285714286,
+          "mrr": 0.75
+        },
+        "Híbrida sin bono de título": {
+          "hit@1": 0.5714285714285714,
+          "hit@3": 0.9285714285714286,
+          "mrr": 0.75
+        },
+        "Híbrida de producción (0,55 LSA + 0,45 TF-IDF + título)": {
+          "hit@1": 0.5714285714285714,
+          "hit@3": 0.9285714285714286,
+          "mrr": 0.75
+        }
+      }
+    },
+    "detalle_produccion": [
+      {
+        "conjunto": "directas",
+        "consulta": "cómo encontrar qué consulta SQL vuelve lenta la aplicación",
+        "relevantes": [
+          "KB-001"
+        ],
+        "top3": [
+          "KB-001",
+          "KB-007",
+          "KB-002"
+        ],
+        "posicion": 1
+      },
+      {
+        "conjunto": "directas",
+        "consulta": "índices faltantes y plan de ejecución costoso",
+        "relevantes": [
+          "KB-001"
+        ],
+        "top3": [
+          "KB-001",
+          "KB-006",
+          "KB-002"
+        ],
+        "posicion": 1
+      },
+      {
+        "conjunto": "directas",
+        "consulta": "activar el registro de consultas lentas en PostgreSQL",
+        "relevantes": [
+          "KB-001"
+        ],
+        "top3": [
+          "KB-001",
+          "KB-002",
+          "KB-006"
+        ],
+        "posicion": 1
+      },
+      {
+        "conjunto": "directas",
+        "consulta": "error could not obtain connection en horas punta",
+        "relevantes": [
+          "KB-002"
+        ],
+        "top3": [
+          "KB-002",
+          "KB-001",
+          "KB-007"
+        ],
+        "posicion": 1
+      },
+      {
+        "conjunto": "directas",
+        "consulta": "sesiones idle in transaction que llenan el pool",
+        "relevantes": [
+          "KB-002",
+          "KB-007"
+        ],
+        "top3": [
+          "KB-007",
+          "KB-002",
+          "KB-006"
+        ],
+        "posicion": 1
+      },
+      {
+        "conjunto": "directas",
+        "consulta": "la aplicación se pone lenta y luego da connection timeout",
+        "relevantes": [
+          "KB-001",
+          "KB-002"
+        ],
+        "top3": [
+          "KB-002",
+          "KB-001",
+          "KB-003"
+        ],
+        "posicion": 1
+      },
+      {
+        "conjunto": "directas",
+        "consulta": "medir la latencia entre regiones de la nube",
+        "relevantes": [
+          "KB-003"
+        ],
+        "top3": [
+          "KB-003",
+          "KB-006",
+          "KB-005"
+        ],
+        "posicion": 1
+      },
+      {
+        "conjunto": "directas",
+        "consulta": "trazas distribuidas para encontrar el tramo lento",
+        "relevantes": [
+          "KB-003"
+        ],
+        "top3": [
+          "KB-003",
+          "KB-007",
+          "KB-002"
+        ],
+        "posicion": 1
+      },
+      {
+        "conjunto": "directas",
+        "consulta": "créditos de CPU agotados en una instancia burstable",
+        "relevantes": [
+          "KB-003"
+        ],
+        "top3": [
+          "KB-003",
+          "KB-002",
+          "KB-005"
+        ],
+        "posicion": 1
+      },
+      {
+        "conjunto": "directas",
+        "consulta": "la VPN se cae al transferir archivos grandes",
+        "relevantes": [
+          "KB-004"
+        ],
+        "top3": [
+          "KB-004",
+          "KB-006",
+          "KB-001"
+        ],
+        "posicion": 1
+      },
+      {
+        "conjunto": "directas",
+        "consulta": "ajustar la MTU del túnel",
+        "relevantes": [
+          "KB-004"
+        ],
+        "top3": [
+          "KB-004",
+          "KB-002",
+          "KB-003"
+        ],
+        "posicion": 1
+      },
+      {
+        "conjunto": "directas",
+        "consulta": "el cliente remoto se desconecta al iniciar sesión",
+        "relevantes": [
+          "KB-004"
+        ],
+        "top3": [
+          "KB-004",
+          "KB-005",
+          "KB-007"
+        ],
+        "posicion": 1
+      },
+      {
+        "conjunto": "directas",
+        "consulta": "inicio de sesión desde un país extraño en una cuenta",
+        "relevantes": [
+          "KB-005"
+        ],
+        "top3": [
+          "KB-005",
+          "KB-007",
+          "KB-003"
+        ],
+        "posicion": 1
+      },
+      {
+        "conjunto": "directas",
+        "consulta": "contener una cuenta comprometida sin borrar evidencia",
+        "relevantes": [
+          "KB-005"
+        ],
+        "top3": [
+          "KB-005",
+          "KB-003",
+          "KB-007"
+        ],
+        "posicion": 1
+      },
+      {
+        "conjunto": "directas",
+        "consulta": "escalar un incidente al SOC",
+        "relevantes": [
+          "KB-005"
+        ],
+        "top3": [
+          "KB-005",
+          "KB-003",
+          "KB-004"
+        ],
+        "posicion": 1
+      },
+      {
+        "conjunto": "directas",
+        "consulta": "disco del servidor de base de datos casi lleno por archivos WAL",
+        "relevantes": [
+          "KB-006"
+        ],
+        "top3": [
+          "KB-006",
+          "KB-002",
+          "KB-003"
+        ],
+        "posicion": 1
+      },
+      {
+        "conjunto": "directas",
+        "consulta": "atributos SMART con sectores reasignados",
+        "relevantes": [
+          "KB-006"
+        ],
+        "top3": [
+          "KB-006",
+          "KB-005",
+          "KB-003"
+        ],
+        "posicion": 1
+      },
+      {
+        "conjunto": "directas",
+        "consulta": "alta latencia de disco e IOPS bajos",
+        "relevantes": [
+          "KB-006"
+        ],
+        "top3": [
+          "KB-006",
+          "KB-003",
+          "KB-005"
+        ],
+        "posicion": 1
+      },
+      {
+        "conjunto": "directas",
+        "consulta": "reciclar el pool del ERP de AndesMarket",
+        "relevantes": [
+          "KB-007"
+        ],
+        "top3": [
+          "KB-007",
+          "KB-002",
+          "KB-005"
+        ],
+        "posicion": 1
+      },
+      {
+        "conjunto": "directas",
+        "consulta": "terminar sesiones ociosas en DB-PROD-01",
+        "relevantes": [
+          "KB-002",
+          "KB-007"
+        ],
+        "top3": [
+          "KB-007",
+          "KB-002",
+          "KB-001"
+        ],
+        "posicion": 1
+      },
+      {
+        "conjunto": "directas",
+        "consulta": "procedimiento interno cuando el ERP está lento al consultar clientes",
+        "relevantes": [
+          "KB-007"
+        ],
+        "top3": [
+          "KB-007",
+          "KB-001",
+          "KB-005"
+        ],
+        "posicion": 1
+      },
+      {
+        "conjunto": "directas",
+        "consulta": "La aplicación demora demasiado y finalmente muestra error al consultar clientes",
+        "relevantes": [
+          "KB-001",
+          "KB-002",
+          "KB-007"
+        ],
+        "top3": [
+          "KB-001",
+          "KB-007",
+          "KB-002"
+        ],
+        "posicion": 1
+      },
+      {
+        "conjunto": "parafraseadas",
+        "consulta": "la pantalla de pedidos tarda muchísimo y sospecho de la base de datos",
+        "relevantes": [
+          "KB-001",
+          "KB-002"
+        ],
+        "top3": [
+          "KB-006",
+          "KB-002",
+          "KB-001"
+        ],
+        "posicion": 2
+      },
+      {
+        "conjunto": "parafraseadas",
+        "consulta": "qué sentencia de la base hace que la búsqueda se demore",
+        "relevantes": [
+          "KB-001"
+        ],
+        "top3": [
+          "KB-001",
+          "KB-003",
+          "KB-006"
+        ],
+        "posicion": 1
+      },
+      {
+        "conjunto": "parafraseadas",
+        "consulta": "los usuarios esperan y luego aparece que no hay conexión disponible a la base",
+        "relevantes": [
+          "KB-002",
+          "KB-007"
+        ],
+        "top3": [
+          "KB-002",
+          "KB-003",
+          "KB-004"
+        ],
+        "posicion": 1
+      },
+      {
+        "conjunto": "parafraseadas",
+        "consulta": "muchas peticiones al mismo tiempo dejan colgado el acceso a la base",
+        "relevantes": [
+          "KB-002",
+          "KB-007"
+        ],
+        "top3": [
+          "KB-005",
+          "KB-002",
+          "KB-003"
+        ],
+        "posicion": 2
+      },
+      {
+        "conjunto": "parafraseadas",
+        "consulta": "la app en la nube responde tarde y no sé si es la red o la base",
+        "relevantes": [
+          "KB-003"
+        ],
+        "top3": [
+          "KB-003",
+          "KB-002",
+          "KB-006"
+        ],
+        "posicion": 1
+      },
+      {
+        "conjunto": "parafraseadas",
+        "consulta": "el servidor pequeño de la nube se vuelve lento después de un rato con carga",
+        "relevantes": [
+          "KB-003"
+        ],
+        "top3": [
+          "KB-007",
+          "KB-005",
+          "KB-003"
+        ],
+        "posicion": 3
+      },
+      {
+        "conjunto": "parafraseadas",
+        "consulta": "el acceso remoto se corta cuando mando archivos pesados",
+        "relevantes": [
+          "KB-004"
+        ],
+        "top3": [
+          "KB-006",
+          "KB-005",
+          "KB-007"
+        ],
+        "posicion": 6
+      },
+      {
+        "conjunto": "parafraseadas",
+        "consulta": "trabajo desde casa y la conexión con la oficina se cae a cada rato",
+        "relevantes": [
+          "KB-004"
+        ],
+        "top3": [
+          "KB-004",
+          "KB-002",
+          "KB-007"
+        ],
+        "posicion": 1
+      },
+      {
+        "conjunto": "parafraseadas",
+        "consulta": "alguien entró a mi cuenta desde otro lugar, qué hago primero",
+        "relevantes": [
+          "KB-005"
+        ],
+        "top3": [
+          "KB-005",
+          "KB-004",
+          "KB-003"
+        ],
+        "posicion": 1
+      },
+      {
+        "conjunto": "parafraseadas",
+        "consulta": "sospecho que robaron la clave de un administrador",
+        "relevantes": [
+          "KB-005"
+        ],
+        "top3": [
+          "KB-007",
+          "KB-005",
+          "KB-001"
+        ],
+        "posicion": 2
+      },
+      {
+        "conjunto": "parafraseadas",
+        "consulta": "el servidor de la base se está quedando sin espacio",
+        "relevantes": [
+          "KB-006"
+        ],
+        "top3": [
+          "KB-006",
+          "KB-005",
+          "KB-007"
+        ],
+        "posicion": 1
+      },
+      {
+        "conjunto": "parafraseadas",
+        "consulta": "el disco hace ruido y muestra errores de lectura",
+        "relevantes": [
+          "KB-006"
+        ],
+        "top3": [
+          "KB-002",
+          "KB-006",
+          "KB-001"
+        ],
+        "posicion": 2
+      },
+      {
+        "conjunto": "parafraseadas",
+        "consulta": "cómo liberar el sistema de gestión corporativo sin reiniciar el servidor",
+        "relevantes": [
+          "KB-007"
+        ],
+        "top3": [
+          "KB-007",
+          "KB-005",
+          "KB-004"
+        ],
+        "posicion": 1
+      },
+      {
+        "conjunto": "parafraseadas",
+        "consulta": "pasos internos de la empresa para cuando la ficha de clientes queda colgada",
+        "relevantes": [
+          "KB-002",
+          "KB-007"
+        ],
+        "top3": [
+          "KB-007",
+          "KB-001",
+          "KB-002"
+        ],
+        "posicion": 1
+      }
+    ],
+    "latencia_ms": {
+      "mediana": 2.2661579932901077,
+      "p95": 2.739427400956628
+    }
+  }
+}

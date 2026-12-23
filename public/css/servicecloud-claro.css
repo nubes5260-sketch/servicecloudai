@@ -517,7 +517,7 @@ tr:hover td{background:#f5f8ff}
 .confidence b{font-size:13px;color:var(--tinta)}
 .ia-cargando{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted);padding:10px 0}
 .ia-aviso{font-size:12px;color:var(--muted);background:var(--gris-50);border:1px dashed var(--line);border-radius:10px;padding:10px;margin:10px 0}
-.kb-ia-resultados{margin:0 0 16px}
+.kb-ia-resultados{margin:0 0 16px;padding:16px 18px 4px}
 .kb-ia-resultados .card-title{margin-bottom:8px}
 a.ai-button{text-decoration:none}
 

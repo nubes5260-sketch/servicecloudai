@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\SaludController;
 use App\Http\Controllers\Api\TicketApiController;
 use App\Http\Controllers\Api\TokenController;
 use App\Http\Middleware\VerificarSuscripcion;
@@ -12,6 +13,8 @@ use Illuminate\Support\Facades\Route;
 */
 Route::prefix('v1')->name('api.')->group(function () {
     Route::post('/token', [TokenController::class, 'store'])->middleware('throttle:api-login')->name('token.store');
+    // Salud agregada (base, caché, IA y Reportes) para el monitoreo externo; sin token
+    Route::get('/salud', SaludController::class)->middleware('throttle:60,1')->name('salud');
 
     Route::middleware(['auth:sanctum', 'throttle:api', VerificarSuscripcion::class])->group(function () {
         Route::delete('/token', [TokenController::class, 'destroy'])->name('token.destroy');

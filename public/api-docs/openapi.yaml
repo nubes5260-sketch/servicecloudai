@@ -1,0 +1,1116 @@
+openapi: 3.1.0
+info:
+  title: ServiceCloud AI · API REST
+  version: 1.0.0
+  summary: Contrato de las tres APIs publicadas detrás del gateway (Core, IA y Reportes).
+  description: |
+    ServiceCloud AI expone tres microservicios detrás de un solo dominio. El gateway (Nginx) enruta por prefijo:
+
+    | Prefijo | Microservicio | Tecnología |
+    |---|---|---|
+    | `/api/v1/*` | API Core | Laravel 13 / PHP 8.4 |
+    | `/api/ia/*` | API de IA | Python 3.12 / FastAPI / scikit-learn |
+    | `/api/reportes/*` | API de Reportes | Node.js 22 / Express |
+
+    **Autenticación.** Se pide un token con `POST /api/v1/token` y se envía en `Authorization: Bearer <token>`
+    (Laravel Sanctum, vigencia de 480 minutos). Los microservicios de IA y Reportes validan el mismo token
+    contra `GET /api/v1/yo` (introspección con caché de 60 s), así que un token sirve para las tres APIs.
+    El plan Starter no incluye la API (responde `403` al pedir el token).
+
+    **Alcance por rol.** Todas las rutas aplican el mismo aislamiento que la interfaz web: cada usuario ve solo
+    su organización (el Administrador SaaS ve todas); el técnico, sus tickets asignados y propios; el
+    solicitante, los suyos. Un recurso de otra organización responde `404`, no `403`, para no revelar que existe.
+
+    **Errores.** Cada servicio responde JSON con su propio campo de mensaje:
+    Core usa `message` (validación con `errors` por campo) o `mensaje`; IA usa `detail` (convención de FastAPI);
+    Reportes usa `mensaje`.
+
+    | Código | Significado |
+    |---|---|
+    | 400 | Cuerpo JSON mal formado (IA) |
+    | 401 | Sin token, token vencido o revocado |
+    | 402 | Suscripción de la organización vencida (prueba terminada o plan sin renovar) |
+    | 403 | El rol o el plan no permiten la operación |
+    | 404 | No existe o pertenece a otra organización |
+    | 422 | Datos inválidos |
+    | 429 | Se superó el límite de peticiones (`API_RATE_LIMIT` por usuario y minuto; 30 emisiones de token por IP y minuto) |
+    | 500 / 503 | Error interno o dependencia no disponible |
+
+    **Trazabilidad.** Cada respuesta incluye `X-Servicio` (`core`, `ia` o `reportes`) y `X-Tiempo-Ms`
+    (tiempo de cómputo en el servidor); el gateway agrega `X-Gateway-Ms` y `X-Request-Id`.
+  contact:
+    name: Equipo ServiceCloud AI · Universidad Nacional del Santa
+    url: https://github.com/nubes5260-sketch/servicecloudai
+  license:
+    name: Uso académico
+    url: https://github.com/nubes5260-sketch/servicecloudai
+servers:
+  - url: https://app.servicecloud.tech
+    description: Producción (Kubernetes k3s en AWS, base en Cloud SQL)
+  - url: http://localhost:8080
+    description: Entorno local con Docker Compose (gateway)
+tags:
+  - name: Autenticación
+    description: Emisión y revocación de tokens (API Core).
+  - name: Tickets
+    description: Mesa de ayuda (API Core).
+  - name: IA
+    description: Clasificación NLP, recomendaciones con RAG, análisis de logs y asistente (API de IA).
+  - name: Reportes
+    description: KPIs y reportes CSV/JSON (API de Reportes, solo gestión).
+  - name: Salud
+    description: Comprobaciones de estado sin autenticación, usadas por Kubernetes y el monitoreo.
+security:
+  - bearerAuth: []
+
+paths:
+  # ------------------------------------------------------------------ Core
+  /api/v1/token:
+    post:
+      tags: [Autenticación]
+      operationId: emitirToken
+      summary: Emite un token Bearer
+      description: Valida correo y contraseña. Usuarios inactivos o de organizaciones suspendidas reciben `422`.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TokenEntrada' }
+            example: { email: ana.torres@andesmarket.pe, password: password, dispositivo: postman }
+      responses:
+        '201':
+          description: Token emitido.
+          headers: { X-Servicio: { $ref: '#/components/headers/X-Servicio' }, X-Tiempo-Ms: { $ref: '#/components/headers/X-Tiempo-Ms' } }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TokenRespuesta' }
+              example:
+                token: 7|NvfWyk2Yk23kOig5QILK4X4ngufpCXJH4vAg3Tg3...
+                tipo: Bearer
+                expira_en: '2026-12-22T07:18:31-05:00'
+                usuario: { nombre: Ana Torres, rol: SUPERVISOR, organizacion: AndesMarket S.A.C. }
+        '403':
+          description: El plan de la organización no incluye la API (Starter).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Mensaje' }
+              example: { mensaje: El plan de tu organización no incluye la API REST. Disponible desde el plan Business. }
+        '422': { $ref: '#/components/responses/Validacion' }
+        '429': { $ref: '#/components/responses/Limite' }
+    delete:
+      tags: [Autenticación]
+      operationId: revocarToken
+      summary: Revoca el token usado en la petición
+      responses:
+        '200':
+          description: Token revocado.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Mensaje' }
+              example: { mensaje: Token revocado. }
+        '401': { $ref: '#/components/responses/NoAutenticado' }
+
+  /api/v1/yo:
+    get:
+      tags: [Autenticación]
+      operationId: usuarioActual
+      summary: Datos del usuario autenticado
+      description: También es el endpoint de introspección que usan los microservicios de IA y Reportes para validar el token.
+      responses:
+        '200':
+          description: Usuario autenticado.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Yo' }
+              example: { id: 3, organizacion_id: 1, nombre: Ana Torres, email: ana.torres@andesmarket.pe, rol: SUPERVISOR, organizacion: AndesMarket S.A.C., plan: Enterprise }
+        '401': { $ref: '#/components/responses/NoAutenticado' }
+        '402': { $ref: '#/components/responses/SuscripcionVencida' }
+
+  /api/v1/tickets:
+    get:
+      tags: [Tickets]
+      operationId: listarTickets
+      summary: Lista paginada de tickets visibles para el usuario
+      parameters:
+        - { name: estado, in: query, schema: { $ref: '#/components/schemas/EstadoTicket' } }
+        - { name: prioridad, in: query, schema: { $ref: '#/components/schemas/Prioridad' } }
+        - { name: q, in: query, description: Texto contenido en el código o el título., schema: { type: string } }
+        - { name: por_pagina, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 15 } }
+        - { name: page, in: query, schema: { type: integer, minimum: 1, default: 1 } }
+      responses:
+        '200':
+          description: Página de tickets ordenada del más reciente al más antiguo.
+          headers: { X-Tiempo-Ms: { $ref: '#/components/headers/X-Tiempo-Ms' } }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PaginaTickets' }
+        '401': { $ref: '#/components/responses/NoAutenticado' }
+        '402': { $ref: '#/components/responses/SuscripcionVencida' }
+        '429': { $ref: '#/components/responses/Limite' }
+    post:
+      tags: [Tickets]
+      operationId: crearTicket
+      summary: Crea un ticket
+      description: |
+        Calcula la prioridad por impacto × urgencia, aplica la política SLA del servicio y asigna al técnico con menor
+        carga. Después de responder, la API de IA clasifica el ticket y guarda su recomendación.
+        `prioridad`, `tecnico_id`, `solicitante_id` y `origen` solo los puede enviar la gestión; el solicitante recibe
+        `422` si los envía. El Administrador SaaS debe indicar `organizacion_id`. Si la organización agotó los tickets
+        del mes de su plan, responde `422` con el error `limite`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TicketEntrada' }
+            example:
+              titulo: La aplicación demora demasiado y finalmente muestra error al consultar clientes
+              descripcion: Pasa desde esta mañana en el módulo de clientes.
+              tipo: incidente
+              impacto: medio
+              urgencia: media
+              servicio_id: 1
+      responses:
+        '201':
+          description: Ticket creado, con prioridad, SLA y técnico asignado.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties: { data: { $ref: '#/components/schemas/Ticket' } }
+        '401': { $ref: '#/components/responses/NoAutenticado' }
+        '402': { $ref: '#/components/responses/SuscripcionVencida' }
+        '403': { $ref: '#/components/responses/Prohibido' }
+        '422': { $ref: '#/components/responses/Validacion' }
+        '429': { $ref: '#/components/responses/Limite' }
+
+  /api/v1/tickets/{codigo}:
+    get:
+      tags: [Tickets]
+      operationId: verTicket
+      summary: Detalle de un ticket, con su descripción
+      parameters:
+        - $ref: '#/components/parameters/CodigoTicket'
+      responses:
+        '200':
+          description: Ticket.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties: { data: { $ref: '#/components/schemas/Ticket' } }
+        '401': { $ref: '#/components/responses/NoAutenticado' }
+        '403': { $ref: '#/components/responses/Prohibido' }
+        '404': { $ref: '#/components/responses/NoEncontrado' }
+
+  # ------------------------------------------------------------------ IA
+  /api/ia/v1/clasificar:
+    post:
+      tags: [IA]
+      operationId: clasificarTexto
+      summary: Clasifica un texto sin guardarlo
+      description: Tipo de falla (9 clases), confianza, categoría del catálogo de la organización, prioridad sugerida, causas probables y pasos. Disponible para todos los roles.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TextoTicket' }
+            example: { titulo: El CRM está muy lento, descripcion: Al consultar clientes tarda más de 30 segundos y da timeout }
+      responses:
+        '200':
+          description: Clasificación.
+          headers: { X-Servicio: { $ref: '#/components/headers/X-Servicio' }, X-Tiempo-Ms: { $ref: '#/components/headers/X-Tiempo-Ms' } }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Clasificacion' }
+        '401': { $ref: '#/components/responses/NoAutenticadoIa' }
+        '422': { $ref: '#/components/responses/ValidacionIa' }
+
+  /api/ia/v1/tickets/{ticket}/analizar:
+    post:
+      tags: [IA]
+      operationId: analizarTicket
+      summary: Clasifica un ticket, busca artículos (RAG) y guarda la recomendación
+      description: Persiste en `clasificaciones_ia`, `recomendaciones_ia` y `recomendaciones_fuentes`. El Core lo invoca automáticamente al crear un ticket.
+      parameters:
+        - $ref: '#/components/parameters/TicketIa'
+      responses:
+        '200':
+          description: Análisis guardado.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Analisis' }
+        '401': { $ref: '#/components/responses/NoAutenticadoIa' }
+        '404': { $ref: '#/components/responses/NoEncontradoIa' }
+
+  /api/ia/v1/tickets/{ticket}/analisis:
+    get:
+      tags: [IA]
+      operationId: ultimoAnalisis
+      summary: Último análisis guardado del ticket (lo genera si no existe)
+      description: Solo gestión y técnicos, dentro del alcance del ticket.
+      parameters:
+        - $ref: '#/components/parameters/TicketIa'
+      responses:
+        '200':
+          description: Análisis.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Analisis' }
+        '401': { $ref: '#/components/responses/NoAutenticadoIa' }
+        '403': { $ref: '#/components/responses/ProhibidoIa' }
+        '404': { $ref: '#/components/responses/NoEncontradoIa' }
+
+  /api/ia/v1/clasificaciones/{id}/retroalimentacion:
+    post:
+      tags: [IA]
+      operationId: retroalimentarClasificacion
+      summary: Registra si el técnico aceptó la sugerencia
+      description: Se usa para medir la tasa de aceptación del modelo (`GET /api/ia/v1/metricas`).
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [aceptada]
+              properties: { aceptada: { type: boolean } }
+            example: { aceptada: true }
+      responses:
+        '200':
+          description: Retroalimentación guardada.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties: { id: { type: integer }, aceptada: { type: boolean } }
+              example: { id: 2, aceptada: true }
+        '401': { $ref: '#/components/responses/NoAutenticadoIa' }
+        '403': { $ref: '#/components/responses/ProhibidoIa' }
+        '404': { $ref: '#/components/responses/NoEncontradoIa' }
+
+  /api/ia/v1/modelo/reentrenar:
+    post:
+      tags: [IA]
+      operationId: reentrenarModelo
+      summary: Reentrena el clasificador con el corpus semilla y los tickets históricos
+      description: Solo gestión (Administrador SaaS, Administrador de organización y Supervisor).
+      responses:
+        '200':
+          description: Estado del modelo reentrenado.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/EstadoClasificador' }
+        '401': { $ref: '#/components/responses/NoAutenticadoIa' }
+        '403': { $ref: '#/components/responses/ProhibidoIa' }
+
+  /api/ia/v1/rag/buscar:
+    get:
+      tags: [IA]
+      operationId: buscarConocimiento
+      summary: Búsqueda semántica en la base de conocimiento
+      description: Combina similitud LSA (55 %) y TF-IDF (45 %). Respeta la organización; el solicitante no ve artículos internos.
+      parameters:
+        - { name: q, in: query, required: true, schema: { type: string, minLength: 2, maxLength: 500 }, example: consultas lentas }
+        - { name: limite, in: query, schema: { type: integer, minimum: 1, maximum: 20, default: 5 } }
+      responses:
+        '200':
+          description: Artículos ordenados por relevancia.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ResultadoRag' }
+        '401': { $ref: '#/components/responses/NoAutenticadoIa' }
+        '422': { $ref: '#/components/responses/ValidacionIa' }
+
+  /api/ia/v1/rag/reindexar:
+    post:
+      tags: [IA]
+      operationId: reindexarConocimiento
+      summary: Reindexa la base de conocimiento
+      description: Solo gestión y técnicos. Reutiliza los fragmentos de artículos cuyo contenido no cambió (hash SHA-256).
+      responses:
+        '200':
+          description: Resultado de la indexación.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  articulos: { type: integer }
+                  fragmentos: { type: integer }
+                  dimensiones: { type: integer }
+                  segundos: { type: number }
+              example: { articulos: 7, fragmentos: 22, dimensiones: 11, segundos: 0.41 }
+        '401': { $ref: '#/components/responses/NoAutenticadoIa' }
+        '403': { $ref: '#/components/responses/ProhibidoIa' }
+
+  /api/ia/v1/logs/analizar:
+    post:
+      tags: [IA]
+      operationId: analizarLogs
+      summary: Analiza líneas de log y propone diagnóstico y acciones
+      description: Solo gestión y técnicos. Con `guardar` en `true` registra el análisis en `analisis_logs_ia`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/LogsEntrada' }
+            example:
+              logs: "2026-12-21 10:00:01 ERROR SQLSTATE[08006] connection timeout\n2026-12-21 10:00:02 WARN pool usage 92%"
+              guardar: false
+      responses:
+        '200':
+          description: Análisis de logs.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AnalisisLogs' }
+        '401': { $ref: '#/components/responses/NoAutenticadoIa' }
+        '403': { $ref: '#/components/responses/ProhibidoIa' }
+        '422': { $ref: '#/components/responses/ValidacionIa' }
+
+  /api/ia/v1/asistente/mensajes:
+    post:
+      tags: [IA]
+      operationId: mensajeAsistente
+      summary: Envía un mensaje al asistente de IA
+      description: Solo gestión y técnicos. Responde sobre tickets, SLA, logs y base de conocimiento; si se configura `ANTHROPIC_API_KEY`, la respuesta la redacta Claude con el mismo contexto recuperado.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [mensaje]
+              properties:
+                mensaje: { type: string, minLength: 1, maxLength: 20000 }
+                conversacion_id: { type: [integer, 'null'] }
+            example: { mensaje: ¿Qué tickets tienen el SLA vencido? }
+      responses:
+        '200':
+          description: Respuesta del asistente.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+                properties:
+                  conversacion_id: { type: integer }
+                  intencion: { type: string, description: 'Intención detectada (tickets, SLA, logs, conocimiento).' }
+                  motor: { type: string, description: '`local` o el modelo de lenguaje que redactó la respuesta.' }
+                  respuesta: { type: string }
+                  fuentes: { type: array, items: { type: object, additionalProperties: true } }
+                  ticket: { type: [string, 'null'] }
+        '401': { $ref: '#/components/responses/NoAutenticadoIa' }
+        '403': { $ref: '#/components/responses/ProhibidoIa' }
+
+  /api/ia/v1/metricas:
+    get:
+      tags: [IA]
+      operationId: metricasIa
+      summary: Métricas de uso del componente de IA
+      description: Solo gestión y técnicos.
+      responses:
+        '200':
+          description: Métricas.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MetricasIa' }
+        '401': { $ref: '#/components/responses/NoAutenticadoIa' }
+        '403': { $ref: '#/components/responses/ProhibidoIa' }
+
+  /api/ia/salud:
+    get:
+      tags: [Salud]
+      operationId: saludIa
+      summary: Estado de la API de IA
+      security: []
+      responses:
+        '200':
+          description: Servicio listo (o iniciando mientras entrena).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SaludIa' }
+        '503':
+          description: Sin conexión a la base de datos.
+
+  # ------------------------------------------------------------------ Reportes
+  /api/reportes/v1/catalogo:
+    get:
+      tags: [Reportes]
+      operationId: catalogoReportes
+      summary: Los cinco reportes disponibles
+      responses:
+        '200':
+          description: Catálogo.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    clave: { $ref: '#/components/schemas/ClaveReporte' }
+                    icono: { type: string }
+                    titulo: { type: string }
+                    descripcion: { type: string }
+        '401': { $ref: '#/components/responses/NoAutenticadoReportes' }
+        '403': { $ref: '#/components/responses/ProhibidoReportes' }
+
+  /api/reportes/v1/resumen:
+    get:
+      tags: [Reportes]
+      operationId: resumenReportes
+      summary: Cantidad de filas de cada reporte en el período
+      parameters:
+        - $ref: '#/components/parameters/Desde'
+        - $ref: '#/components/parameters/Hasta'
+      responses:
+        '200':
+          description: Conteos.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  desde: { type: string, format: date }
+                  hasta: { type: string, format: date }
+                  conteos: { type: object, additionalProperties: { type: integer } }
+              example: { desde: '2026-11-22', hasta: '2026-12-21', conteos: { mesa_ayuda: 9, sla: 9, servicios: 3, tecnicos: 2, incidencias: 1 } }
+        '401': { $ref: '#/components/responses/NoAutenticadoReportes' }
+        '403': { $ref: '#/components/responses/ProhibidoReportes' }
+
+  /api/reportes/v1/kpis:
+    get:
+      tags: [Reportes]
+      operationId: kpis
+      summary: KPIs de la mesa de ayuda
+      responses:
+        '200':
+          description: KPIs.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Kpis' }
+        '401': { $ref: '#/components/responses/NoAutenticadoReportes' }
+        '403': { $ref: '#/components/responses/ProhibidoReportes' }
+
+  /api/reportes/v1/bd/latencia:
+    get:
+      tags: [Reportes]
+      operationId: latenciaBd
+      summary: Tiempos de cuatro consultas típicas contra PostgreSQL
+      description: Se usa en las pruebas de rendimiento para aislar la latencia de la base de datos.
+      responses:
+        '200':
+          description: Milisegundos por consulta.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  milisegundos:
+                    type: object
+                    properties:
+                      ping: { type: number }
+                      conteo: { type: number }
+                      agregado: { type: number }
+                      busqueda_texto: { type: number }
+                  total_ms: { type: number }
+                  postgres: { type: string }
+              example: { milisegundos: { ping: 0.59, conteo: 0.57, agregado: 0.84, busqueda_texto: 14.9 }, total_ms: 16.9, postgres: PostgreSQL 17.11 }
+        '401': { $ref: '#/components/responses/NoAutenticadoReportes' }
+        '403': { $ref: '#/components/responses/ProhibidoReportes' }
+
+  /api/reportes/v1/{reporte}:
+    get:
+      tags: [Reportes]
+      operationId: generarReporte
+      summary: Genera un reporte en CSV (por defecto) o JSON
+      description: El CSV es UTF-8 con BOM y tiene las mismas columnas que la pantalla Reportes.
+      parameters:
+        - { name: reporte, in: path, required: true, schema: { $ref: '#/components/schemas/ClaveReporte' } }
+        - { name: formato, in: query, schema: { type: string, enum: [csv, json], default: csv } }
+        - $ref: '#/components/parameters/Desde'
+        - $ref: '#/components/parameters/Hasta'
+      responses:
+        '200':
+          description: Reporte.
+          content:
+            text/csv:
+              schema: { type: string }
+            application/json:
+              schema:
+                type: object
+                properties:
+                  reporte: { $ref: '#/components/schemas/ClaveReporte' }
+                  desde: { type: string, format: date }
+                  hasta: { type: string, format: date }
+                  total: { type: integer }
+                  encabezados: { type: array, items: { type: string } }
+                  filas: { type: array, items: { type: array, items: {} } }
+        '401': { $ref: '#/components/responses/NoAutenticadoReportes' }
+        '403': { $ref: '#/components/responses/ProhibidoReportes' }
+        '404':
+          description: Reporte inexistente.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Mensaje' }
+              example: { mensaje: Reporte no encontrado. }
+
+  /api/reportes/salud:
+    get:
+      tags: [Salud]
+      operationId: saludReportes
+      summary: Estado de la API de Reportes y de su pool de conexiones
+      security: []
+      responses:
+        '200':
+          description: Servicio listo.
+          content:
+            application/json:
+              example: { servicio: reportes, estado: ok, bd: ok, pool: { total: 1, libres: 1, esperando: 0 }, memoria_mb: 63, activo_s: 78013 }
+        '503':
+          description: Sin conexión a la base de datos.
+
+  /api/v1/salud:
+    get:
+      tags: [Salud]
+      operationId: saludSistema
+      summary: Salud agregada de base de datos, caché, IA y Reportes
+      description: |
+        La usa la verificación de disponibilidad de Google Cloud Monitoring. Base de datos y caché son
+        críticas (`error`); IA y Reportes son opcionales (`degradado`). Responde `503` si algún componente
+        falla. Solo informa estado y milisegundos, nunca mensajes internos.
+      security: []
+      responses:
+        '200':
+          description: Todos los componentes responden.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SaludSistema' }
+              example:
+                estado: ok
+                componentes:
+                  base_datos: { estado: ok, ms: 23.4, critico: true }
+                  cache: { estado: ok, ms: 1.2, critico: true }
+                  ia: { estado: ok, ms: 31.0, critico: false }
+                  reportes: { estado: ok, ms: 27.5, critico: false }
+                revisado_en: '2026-12-21T23:40:00-05:00'
+        '503':
+          description: Algún componente falla (estado `degradado` o `error`).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SaludSistema' }
+        '429': { $ref: '#/components/responses/Limite' }
+
+  /up:
+    get:
+      tags: [Salud]
+      operationId: saludCore
+      summary: Estado de la API Core (health check de Laravel)
+      description: Lo usan las sondas de Kubernetes y la verificación de disponibilidad del monitoreo.
+      security: []
+      responses:
+        '200':
+          description: La aplicación arrancó.
+          content:
+            text/html:
+              schema: { type: string }
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: Token de `POST /api/v1/token` (Laravel Sanctum).
+    servicioClave:
+      type: apiKey
+      in: header
+      name: X-Servicio-Clave
+      description: Uso interno entre microservicios. El Core envía además `X-Usuario-Id`, `X-Organizacion-Id` y `X-Rol`. No se expone a clientes.
+
+  parameters:
+    CodigoTicket:
+      name: codigo
+      in: path
+      required: true
+      description: Código del ticket.
+      schema: { type: string, pattern: '^TKT-\d{4}-\d{5}$' }
+      example: TKT-2026-00012
+    TicketIa:
+      name: ticket
+      in: path
+      required: true
+      description: Código (`TKT-2026-00012`) o id numérico del ticket.
+      schema: { type: string }
+      example: TKT-2026-00012
+    Desde:
+      name: desde
+      in: query
+      description: Inicio del período (por defecto, hace 30 días). Máximo un año entre `desde` y `hasta`.
+      schema: { type: string, format: date }
+    Hasta:
+      name: hasta
+      in: query
+      description: Fin del período (por defecto, hoy).
+      schema: { type: string, format: date }
+
+  headers:
+    X-Servicio:
+      description: Microservicio que atendió la petición (`core`, `ia` o `reportes`).
+      schema: { type: string }
+    X-Tiempo-Ms:
+      description: Tiempo de cómputo en el servidor, en milisegundos.
+      schema: { type: string }
+
+  responses:
+    NoAutenticado:
+      description: Sin token o token vencido.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorCore' }
+          example: { message: Unauthenticated. }
+    SuscripcionVencida:
+      description: La suscripción de la organización venció.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Mensaje' }
+          example: { mensaje: La prueba gratuita de tu organización terminó. Activa un plan para seguir usando ServiceCloud AI. }
+    Prohibido:
+      description: El rol no permite la operación.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorCore' }
+          example: { message: This action is unauthorized. }
+    NoEncontrado:
+      description: No existe o pertenece a otra organización.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorCore' }
+    Validacion:
+      description: Datos inválidos.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorCore' }
+          example:
+            message: El campo descripción es obligatorio. (y 3 errores más)
+            errors:
+              descripcion: [El campo descripción es obligatorio.]
+              tipo: [El campo tipo es obligatorio.]
+              impacto: [El campo impacto es obligatorio.]
+              urgencia: [El campo urgencia es obligatorio.]
+    Limite:
+      description: Se superó el límite de peticiones.
+      headers:
+        Retry-After: { description: Segundos hasta poder reintentar., schema: { type: integer } }
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorCore' }
+          example: { message: Too Many Attempts. }
+    NoAutenticadoIa:
+      description: Sin token válido ni clave de servicio.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorIa' }
+          example: { detail: Se requiere un token Bearer o la clave de servicio. }
+    ProhibidoIa:
+      description: El rol no tiene acceso a esta función.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorIa' }
+          example: { detail: Tu rol no tiene acceso a esta función de IA. }
+    NoEncontradoIa:
+      description: Ticket inexistente o fuera del alcance del usuario.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorIa' }
+          example: { detail: Ticket no encontrado. }
+    ValidacionIa:
+      description: Datos inválidos (validación de FastAPI/Pydantic).
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              detail:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    loc: { type: array, items: {} }
+                    msg: { type: string }
+                    type: { type: string }
+    NoAutenticadoReportes:
+      description: Sin token válido.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Mensaje' }
+    ProhibidoReportes:
+      description: Solo gestión (Administrador SaaS, Administrador de organización y Supervisor).
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Mensaje' }
+          example: { mensaje: Tu rol no tiene acceso a los reportes. }
+
+  schemas:
+    Mensaje:
+      type: object
+      properties: { mensaje: { type: string } }
+    ErrorCore:
+      type: object
+      properties:
+        message: { type: string }
+        errors:
+          type: object
+          additionalProperties: { type: array, items: { type: string } }
+    ErrorIa:
+      type: object
+      properties: { detail: { type: string } }
+
+    Rol:
+      type: string
+      enum: [ADMIN_SAAS, ADMIN_ORGANIZACION, SUPERVISOR, TECNICO, SOLICITANTE]
+    EstadoTicket:
+      type: string
+      enum: [abierto, asignado, en_progreso, en_espera, resuelto, cerrado, cancelado]
+    Prioridad:
+      type: string
+      enum: [baja, media, alta, critica]
+    ClaveReporte:
+      type: string
+      enum: [mesa_ayuda, sla, servicios, tecnicos, incidencias]
+
+    TokenEntrada:
+      type: object
+      required: [email, password]
+      properties:
+        email: { type: string, format: email }
+        password: { type: string }
+        dispositivo: { type: string, maxLength: 100, description: Nombre del cliente que pide el token. }
+    TokenRespuesta:
+      type: object
+      properties:
+        token: { type: string }
+        tipo: { type: string, const: Bearer }
+        expira_en: { type: string, format: date-time }
+        usuario:
+          type: object
+          properties:
+            nombre: { type: string }
+            rol: { $ref: '#/components/schemas/Rol' }
+            organizacion: { type: [string, 'null'] }
+    Yo:
+      type: object
+      properties:
+        id: { type: integer }
+        organizacion_id: { type: [integer, 'null'] }
+        nombre: { type: string }
+        email: { type: string, format: email }
+        rol: { $ref: '#/components/schemas/Rol' }
+        organizacion: { type: [string, 'null'] }
+        plan: { type: [string, 'null'] }
+
+    TicketEntrada:
+      type: object
+      required: [titulo, descripcion, tipo, impacto, urgencia]
+      properties:
+        titulo: { type: string, maxLength: 255 }
+        descripcion: { type: string, maxLength: 10000 }
+        tipo: { type: string, enum: [incidente, solicitud, consulta, cambio] }
+        impacto: { type: string, enum: [bajo, medio, alto] }
+        urgencia: { type: string, enum: [baja, media, alta] }
+        servicio_id: { type: [integer, 'null'], description: Servicio de la misma organización. }
+        categoria_id: { type: [integer, 'null'], description: 'Categoría de la misma organización; si falta, la sugiere la IA.' }
+        activo_id: { type: [integer, 'null'] }
+        prioridad: { allOf: [{ $ref: '#/components/schemas/Prioridad' }], description: Solo gestión. }
+        tecnico_id: { type: [integer, 'null'], description: Solo gestión; debe tener rol de técnico en la organización. }
+        solicitante_id: { type: [integer, 'null'], description: Solo gestión y técnicos. }
+        origen: { type: string, enum: [portal, email, telefono, api, monitorizacion], description: Por defecto `api`. }
+        organizacion_id: { type: integer, description: Obligatorio solo para el Administrador SaaS. }
+    Ticket:
+      type: object
+      properties:
+        codigo: { type: string, example: TKT-2026-00012 }
+        titulo: { type: string }
+        descripcion: { type: string, description: Solo en el detalle y al crear. }
+        tipo: { type: string, enum: [incidente, solicitud, consulta, cambio] }
+        categoria: { type: [string, 'null'] }
+        prioridad: { $ref: '#/components/schemas/Prioridad' }
+        impacto: { type: string, enum: [bajo, medio, alto] }
+        urgencia: { type: string, enum: [baja, media, alta] }
+        estado: { $ref: '#/components/schemas/EstadoTicket' }
+        origen: { type: string, enum: [portal, email, telefono, api, monitorizacion] }
+        organizacion: { type: string }
+        tecnico: { type: [string, 'null'] }
+        servicio: { type: [string, 'null'] }
+        sla:
+          type: object
+          properties:
+            vence_respuesta: { type: [string, 'null'], format: date-time }
+            vence_resolucion: { type: [string, 'null'], format: date-time }
+            restante: { type: string, description: Tiempo restante legible o `Vencido`. }
+        creado_en: { type: string, format: date-time }
+        actualizado_en: { type: string, format: date-time }
+      example:
+        codigo: TKT-2026-00012
+        titulo: Permiso para la carpeta de Finanzas
+        descripcion: Permiso para la carpeta de Finanzas.
+        tipo: solicitud
+        categoria: Accesos
+        prioridad: media
+        impacto: medio
+        urgencia: media
+        estado: asignado
+        origen: portal
+        organizacion: AndesMarket S.A.C.
+        tecnico: Kevin Rojas
+        servicio: Workplace
+        sla: { vence_respuesta: '2026-12-20T18:52:00-05:00', vence_resolucion: '2026-12-21T06:52:00-05:00', restante: Vencido }
+        creado_en: '2026-12-20T14:52:00-05:00'
+        actualizado_en: '2026-12-20T14:52:00-05:00'
+    PaginaTickets:
+      type: object
+      properties:
+        data: { type: array, items: { $ref: '#/components/schemas/Ticket' } }
+        links:
+          type: object
+          properties:
+            first: { type: string }
+            last: { type: string }
+            prev: { type: [string, 'null'] }
+            next: { type: [string, 'null'] }
+        meta:
+          type: object
+          properties:
+            current_page: { type: integer }
+            last_page: { type: integer }
+            per_page: { type: integer }
+            total: { type: integer }
+
+    TextoTicket:
+      type: object
+      required: [titulo]
+      properties:
+        titulo: { type: string, minLength: 3, maxLength: 255 }
+        descripcion: { type: string, maxLength: 10000, default: '' }
+        organizacion_id: { type: [integer, 'null'], description: Solo el Administrador SaaS; elige el catálogo de categorías. }
+    Clasificacion:
+      type: object
+      properties:
+        sintoma: { type: string, enum: [rendimiento, error_aplicacion, conectividad, acceso, software, hardware, infraestructura, correo, seguridad] }
+        clasificacion: { type: string }
+        confianza: { type: number, minimum: 0, maximum: 1 }
+        alternativa: { type: [string, 'null'] }
+        categoria:
+          type: object
+          properties: { id: { type: [integer, 'null'] }, nombre: { type: string } }
+        prioridad_sugerida: { $ref: '#/components/schemas/Prioridad' }
+        prioridad_etiqueta: { type: string }
+        causas_probables: { type: array, items: { type: string } }
+        pasos_sugeridos: { type: array, items: { type: string } }
+        terminos_clave: { type: array, items: { type: string } }
+        senales: { type: array, items: { type: string } }
+        explicacion: { type: string }
+        modelo: { type: string }
+      example:
+        sintoma: rendimiento
+        clasificacion: Incidente de rendimiento
+        confianza: 0.9099
+        alternativa: Falla de hardware
+        categoria: { id: 1, nombre: Aplicaciones }
+        prioridad_sugerida: alta
+        prioridad_etiqueta: Alta
+        causas_probables: [Consulta SQL lenta o sin índices, Saturación del pool de conexiones, Latencia de red]
+        pasos_sugeridos: [Medir el tiempo de respuesta y ubicar la operación lenta, Revisar consultas lentas y su plan de ejecución (EXPLAIN ANALYZE)]
+        terminos_clave: [crm, lento, consultar, clientes, tarda]
+        senales: [clientes, timeout]
+        explicacion: 'Incidente de rendimiento (91 % de confianza). Términos determinantes: crm, lento, consultar, clientes, tarda. Señales de impacto/urgencia: clientes, timeout. Prioridad sugerida: Alta.'
+        modelo: tfidf-logreg-v1
+    Analisis:
+      type: object
+      properties:
+        ticket:
+          type: object
+          properties:
+            id: { type: integer }
+            codigo: { type: string }
+            titulo: { type: string }
+            categoria_id: { type: [integer, 'null'] }
+            categoria: { type: [string, 'null'] }
+            prioridad: { $ref: '#/components/schemas/Prioridad' }
+        clasificacion:
+          type: object
+          properties:
+            id: { type: integer }
+            tipo: { type: string }
+            confianza: { type: number }
+            categoria_id: { type: [integer, 'null'] }
+            categoria: { type: [string, 'null'] }
+            prioridad_sugerida: { $ref: '#/components/schemas/Prioridad' }
+            explicacion: { type: string }
+            terminos_clave: { type: array, items: { type: string } }
+            aceptada: { type: [boolean, 'null'], description: '`null` mientras el técnico no la revise.' }
+        recomendacion:
+          type: object
+          properties:
+            id: { type: integer }
+            diagnostico: { type: string }
+            causas_probables: { type: array, items: { type: string } }
+            pasos_sugeridos: { type: array, items: { type: string } }
+            confianza: { type: number }
+        fuentes:
+          type: array
+          items:
+            type: object
+            properties:
+              articulo_id: { type: integer }
+              codigo: { type: string }
+              titulo: { type: string }
+              categoria: { type: [string, 'null'] }
+              icono: { type: [string, 'null'] }
+              relevancia: { type: number }
+      example:
+        ticket: { id: 12, codigo: TKT-2026-00012, titulo: Permiso para la carpeta de Finanzas, categoria_id: 3, categoria: Accesos, prioridad: media }
+        clasificacion:
+          id: 2
+          tipo: Gestión de accesos y cuentas
+          confianza: 0.8638
+          categoria_id: 3
+          categoria: Accesos
+          prioridad_sugerida: baja
+          explicacion: 'Gestión de accesos y cuentas (86 % de confianza). Términos determinantes: permiso, carpeta, finanzas. Sin señales fuertes de urgencia. Prioridad sugerida: Baja.'
+          terminos_clave: [permiso, carpeta, finanzas]
+          aceptada: null
+        recomendacion:
+          id: 1
+          diagnostico: El ticket TKT-2026-00012 encaja con un gestión de accesos y cuentas. Las causas más probables son contraseña vencida u olvidada y cuenta bloqueada por intentos fallidos. Consulta primero KB-005 · Respuesta inicial ante accesos anómalos.
+          causas_probables: [Contraseña vencida u olvidada, Cuenta bloqueada por intentos fallidos]
+          pasos_sugeridos: [Validar la identidad del usuario, Revisar el estado de la cuenta en el directorio]
+          confianza: 0.86
+        fuentes:
+          - { articulo_id: 5, codigo: KB-005, titulo: Respuesta inicial ante accesos anómalos, categoria: Seguridad, icono: shield-alert, relevancia: 0.21 }
+    ResultadoRag:
+      type: object
+      properties:
+        consulta: { type: string }
+        resultados:
+          type: array
+          items:
+            type: object
+            properties:
+              articulo_id: { type: integer }
+              codigo: { type: string }
+              titulo: { type: string }
+              categoria: { type: string }
+              icono: { type: string }
+              resumen: { type: [string, 'null'] }
+              relevancia: { type: number }
+              fragmento: { type: string }
+        indice: { type: object, additionalProperties: true }
+      example:
+        consulta: consultas lentas
+        resultados:
+          - { articulo_id: 1, codigo: KB-001, titulo: Optimización de consultas SQL, categoria: Bases de datos, icono: database, resumen: 'Buenas prácticas para identificar consultas lentas, índices faltantes y planes de ejecución costosos.', relevancia: 0.7621, fragmento: Optimización de consultas SQL. Buenas prácticas para identificar consultas lentas... }
+        indice: { indexado: true, version: lsa-hibrido-v1, fragmentos: 22, articulos: 7, dimensiones: 11 }
+    LogsEntrada:
+      type: object
+      required: [logs]
+      properties:
+        logs: { type: string, minLength: 1, maxLength: 200000 }
+        ticket_id: { type: [integer, 'null'] }
+        servicio_id: { type: [integer, 'null'] }
+        guardar: { type: boolean, default: true }
+    AnalisisLogs:
+      type: object
+      additionalProperties: true
+      properties:
+        lineas: { type: integer }
+        niveles: { type: object, additionalProperties: { type: integer } }
+        severidad: { type: string, enum: [info, warning, critical] }
+        confianza: { type: number }
+        eventos:
+          type: array
+          items:
+            type: object
+            properties:
+              clave: { type: string }
+              titulo: { type: string }
+              descripcion: { type: string }
+              nivel: { type: string }
+              ocurrencias: { type: integer }
+              lineas: { type: array, items: { type: integer } }
+        diagnostico: { type: string }
+        causas_probables: { type: array, items: { type: string } }
+        acciones_recomendadas: { type: array, items: { type: string } }
+        consulta_rag: { type: string }
+        analisis_id: { type: [integer, 'null'] }
+        fuentes: { type: array, items: { type: object, additionalProperties: true } }
+    EstadoClasificador:
+      type: object
+      properties:
+        entrenado: { type: boolean }
+        version: { type: string }
+        ejemplos_semilla: { type: integer }
+        tickets_historicos: { type: integer }
+        categorias: { type: array, items: { type: string } }
+        entrenado_en: { type: string }
+    MetricasIa:
+      type: object
+      properties:
+        clasificaciones: { type: integer }
+        clasificaciones_30_dias: { type: integer }
+        confianza_media: { type: number }
+        aceptacion: { type: [number, 'null'], description: Aceptadas / revisadas. }
+        tickets_30_dias: { type: integer }
+        cobertura_clasificacion: { type: [number, 'null'] }
+        analisis_logs_30_dias: { type: integer }
+        patrones_logs_30_dias: { type: integer }
+        fragmentos_indexados: { type: integer }
+        articulos_indexados: { type: integer }
+        ultimas: { type: array, items: { type: object, additionalProperties: true } }
+        llm: { type: [string, 'null'] }
+    SaludIa:
+      type: object
+      properties:
+        servicio: { type: string, const: ia }
+        estado: { type: string, enum: [ok, iniciando] }
+        bd: { type: string, enum: [ok, error] }
+        clasificador: { $ref: '#/components/schemas/EstadoClasificador' }
+        rag: { type: object, additionalProperties: true }
+        llm: { type: [string, 'null'] }
+    Kpis:
+      type: object
+      additionalProperties: true
+      properties:
+        abiertos: { type: integer }
+        sla_vencidos: { type: integer }
+        incidencias_criticas: { type: integer }
+        cumplimiento_sla: { type: number, description: Porcentaje. }
+        minutos_resolucion: { type: integer }
+        tiempo_medio_resolucion: { type: string }
+        por_estado: { type: array, items: { type: object, additionalProperties: true } }
+        por_prioridad: { type: array, items: { type: object, additionalProperties: true } }
+      example:
+        abiertos: 5
+        sla_vencidos: 5
+        incidencias_criticas: 1
+        cumplimiento_sla: 75
+        minutos_resolucion: 818
+        tiempo_medio_resolucion: 13h 38m
+        por_estado: [{ estado: cerrado, etiqueta: Cerrado, total: 3 }]
+        por_prioridad: [{ prioridad: alta, etiqueta: Alta, total: 2 }]
+    SaludSistema:
+      type: object
+      properties:
+        estado: { type: string, enum: [ok, degradado, error] }
+        componentes:
+          type: object
+          additionalProperties:
+            type: object
+            properties:
+              estado: { type: string, enum: [ok, error, no_configurado] }
+              ms: { type: number }
+              critico: { type: boolean }
+              error: { type: string, description: Solo el tipo de excepción. }
+        revisado_en: { type: string, format: date-time }

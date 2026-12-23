@@ -26,13 +26,14 @@ docker compose exec app php artisan migrate:fresh --seed
 |---|---|
 | Aplicación (directo al Core) | http://localhost:8000 |
 | API Gateway (Core + IA + Reportes) | http://localhost:8080 |
+| Contrato de la API (Swagger UI + colección Postman) | http://localhost:8080/api/docs |
 | API de IA (Swagger) | http://localhost:8001/api/ia/docs |
 | API de Reportes | http://localhost:8002/api/reportes/salud |
 | pgAdmin | http://localhost:5050 (`admin@servicecloud.ai` / `admin`) |
 | Mailpit (correos de las notificaciones) | http://localhost:8025 |
 | PostgreSQL | `localhost:5432` (`servicecloud` / `secret`, bases `servicecloud_ai` y `servicecloud_ai_test`) |
 
-El servicio `scheduler` ejecuta las tareas programadas (`sla:revisar` cada 5 min, `tickets:cerrar-resueltos` cada 15 min, estado de contratos a diario).
+El servicio `scheduler` ejecuta las tareas programadas (`sla:revisar` cada 5 min, `tickets:cerrar-resueltos` cada 15 min, estado de contratos a diario y `salud:vigilar` cada 5 min, que avisa por correo si un componente deja de responder).
 
 ## Usuarios demo
 
@@ -114,7 +115,7 @@ curl http://localhost:8000/api/v1/tickets -H "Accept: application/json" -H "Auth
 
 ## Base de datos
 
-PostgreSQL 17 con un esquema normalizado de 46 tablas, multi-tenant, con FK compuestas por organización y triggers de integridad. El script reproducible es [`database/sql/servicecloud_ai_schema.sql`](database/sql/servicecloud_ai_schema.sql): lo carga una migración y los seeders agregan los datos demo. Las tablas de inteligencia artificial del esquema quedan vacías: se usarán en la Unidad II.
+PostgreSQL 17 con un esquema normalizado de 46 tablas, multi-tenant, con FK compuestas por organización y triggers de integridad. El script reproducible es [`database/sql/servicecloud_ai_schema.sql`](database/sql/servicecloud_ai_schema.sql): lo carga una migración y los seeders agregan los datos demo. El microservicio de IA llena las tablas de inteligencia artificial (`clasificaciones_ia`, `recomendaciones_ia`, `documentos_rag`, `fragmentos_rag`, `conversaciones_ia` y `mensajes_ia`).
 
 ## Despliegue
 
@@ -143,9 +144,10 @@ docker compose -f compose.prod.yaml exec app php artisan migrate:fresh --seed --
 ## Arquitectura
 
 - **Microservicios:** API Core (Laravel: web, tickets, SLA, `/api/v1`), API de IA (`servicios/ia`, Python/FastAPI: NLP, RAG, logs, asistente) y API de Reportes (`servicios/reportes`, Node.js/Express: reportes, KPIs, latencia de BD), detrás de un API Gateway (`servicios/gateway`, Nginx). Se autentican entre sí con una clave compartida y propagan el contexto del usuario; si la IA o Reportes caen, el Core sigue funcionando.
-- **API REST versionada** (`/api/v1`, `/api/ia/v1`, `/api/reportes/v1`) con el mismo token Bearer: `docs/API.md`.
-- **Contenedores sin estado:** la sesión, la caché y la cola van en la base de datos; los adjuntos, en un volumen o en almacenamiento de objetos (R2/S3, `ADJUNTOS_DISK=s3`). El programador de tareas corre en su propio contenedor (`scheduler`). Por eso en Kubernetes la app escala con un HPA sin cambiar el código.
+- **API REST versionada** (`/api/v1`, `/api/ia/v1`, `/api/reportes/v1`) con el mismo token Bearer. El contrato está en OpenAPI 3.1 (`public/api-docs/openapi.yaml`), se navega en `/api/docs` (Swagger UI) y se prueba con la colección Postman `public/api-docs/ServiceCloudAI.postman_collection.json`; resumen en `docs/API.md`.
+- **Contenedores sin estado:** la sesión y la caché van en Redis dentro del clúster (en local, en la base de datos) y la cola en la base de datos; los adjuntos, en un volumen o en almacenamiento de objetos (R2/S3, `ADJUNTOS_DISK=s3`). El programador de tareas corre en su propio contenedor (`scheduler`). Por eso en Kubernetes la app escala con un HPA sin cambiar el código.
 - **Clasificación automática con IA:** al crear un ticket, el microservicio de IA lo clasifica (TF-IDF + regresión logística), le asigna la categoría si no tiene y sugiere la prioridad; cada organización puede desactivarlo en Configuración.
+- **Observabilidad:** salud agregada en `/api/v1/salud` (base, caché, IA y Reportes), logs JSON con las peticiones lentas y los errores 5xx, alertas por correo desde la app y, en la nube, *uptime checks*, alertas y tablero en Google Cloud Monitoring y alarmas de CloudWatch para la EC2: [`observabilidad/README.md`](observabilidad/README.md).
 - **Multi-tenant en la base:** cada registro pertenece a una organización y las FK compuestas impiden mezclar datos entre organizaciones.
 
 ## Estructura
@@ -161,6 +163,8 @@ database/sql/             Esquema v2 (46 tablas) cargado por una migración
 servicios/ia/             Microservicio de IA (Python 3.12, FastAPI, scikit-learn)
 servicios/reportes/       Microservicio de Reportes (Node.js 22, Express)
 servicios/gateway/        API Gateway (Nginx)
+observabilidad/           Scripts de alertas y tablero (Google Cloud Monitoring y CloudWatch)
+public/api-docs/          Contrato OpenAPI 3.1 y colección Postman
 k8s/                      Manifiestos de Kubernetes (k3s), scripts de instalación/despliegue y respaldo a R2
 landing/sitio/            Landing estática para Hostinger (php artisan landing:exportar)
 database/seeders/         Datos demo sintéticos
