@@ -209,12 +209,13 @@ class TicketService
         }
     }
 
-    /** «Asignación automática por especialidad (Redes) y menor carga (2 tickets activos)» o «… por menor carga (…)». */
+    /** «Asignación automática por especialidad en Redes y menor carga, con 2 tickets activos» o «… por menor carga, con …». */
     public static function motivoAsignacion(string $inicio, array $elegido): string
     {
-        $criterio = ($elegido['especialidad'] ?? null) ? "por especialidad ({$elegido['especialidad']}) y menor carga" : 'por menor carga';
+        $criterio = ($elegido['especialidad'] ?? null) ? "por especialidad en {$elegido['especialidad']} y menor carga" : 'por menor carga';
+        $activos = $elegido['activos'] === 1 ? '1 ticket activo' : "{$elegido['activos']} tickets activos";
 
-        return "{$inicio} {$criterio} ({$elegido['activos']} tickets activos)";
+        return "{$inicio} {$criterio}, con {$activos}";
     }
 
     /** @param  Usuario|null  $usuario  null = asignación automática del sistema */
@@ -263,7 +264,10 @@ class TicketService
             'equipo_id' => $ticket->equipo_id, 'asignado_por_id' => $usuario?->id, 'motivo' => $motivo, 'fecha' => now(),
         ]);
         $nombre = $nuevo ? Usuario::sinFiltroOrganizacion()->whereKey($nuevo)->value('nombre') : 'Sin asignar';
-        $this->historial($ticket, $usuario, 'tecnico', $anterior ? Usuario::sinFiltroOrganizacion()->whereKey($anterior)->value('nombre') : null, $nombre);
+        // En las asignaciones automáticas, la actividad del ticket muestra el criterio:
+        // «Asignó el ticket a María Peña por especialidad en Aplicaciones y menor carga, con 2 tickets activos.»
+        $criterio = $nuevo && preg_match('/^(?:Asignación automática|Autoasignación) (por .+)$/u', $motivo, $m) ? " {$m[1]}" : '';
+        $this->historial($ticket, $usuario, 'tecnico', $anterior ? Usuario::sinFiltroOrganizacion()->whereKey($anterior)->value('nombre') : null, $nombre.$criterio);
     }
 
     // ------------------------------------------------------------------ estado

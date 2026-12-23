@@ -61,6 +61,6 @@ class AsignacionController extends Controller
 
         return back()->with('ok', $asignados->isEmpty()
             ? ['Autoasignación completada', 'No hay tickets sin asignar.']
-            : ['Autoasignación completada', $asignados->count().' '.($asignados->count() === 1 ? 'ticket fue asignado' : 'tickets fueron asignados').' por carga: '.$asignados->map(fn ($a) => "{$a['ticket']} → {$a['tecnico']}")->join(', ').'.']);
+            : ['Autoasignación completada', $asignados->count().' '.($asignados->count() === 1 ? 'ticket fue asignado' : 'tickets fueron asignados').' por especialidad y carga: '.$asignados->map(fn ($a) => "{$a['ticket']} → {$a['tecnico']}")->join(', ').'.']);
     }
 }
