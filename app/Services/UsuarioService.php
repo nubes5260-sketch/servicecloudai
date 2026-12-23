@@ -21,7 +21,7 @@ class UsuarioService
      */
     public function guardar(?Usuario $usuario, array $datos): Usuario
     {
-        return DB::transaction(function () use ($usuario, $datos) {
+        $usuario = DB::transaction(function () use ($usuario, $datos) {
             $rol = RolCodigo::from($datos['rol']);
             $password = $datos['password'] ?? null;
             unset($datos['rol'], $datos['password'], $datos['password_confirmation']);
@@ -47,6 +47,13 @@ class UsuarioService
 
             return $usuario;
         });
+
+        // Un técnico activo nuevo, reactivado o con otra especialidad toma los tickets que esperaban sin técnico
+        if ($usuario->organizacion_id && $usuario->estado === EstadoUsuario::Activo && $usuario->tieneRol(RolCodigo::Tecnico)) {
+            app(AsignacionService::class)->asignarPendientes($usuario->organizacion_id);
+        }
+
+        return $usuario;
     }
 
     /** Elimina el usuario si no tiene historial; si lo tiene (FK RESTRICT) lo desactiva. */

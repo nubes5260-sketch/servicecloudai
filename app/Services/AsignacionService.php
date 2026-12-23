@@ -86,8 +86,27 @@ class AsignacionService
      */
     public function autoasignar(Usuario $usuario): Collection
     {
-        $pendientes = Ticket::visiblesPara($usuario)
-            ->where('estado', EstadoTicket::Abierto)->whereNull('tecnico_id')
+        return $this->repartir(Ticket::visiblesPara($usuario), $usuario, 'Autoasignación');
+    }
+
+    /**
+     * Un técnico quedó disponible (se creó o se activó): los tickets de su organización que esperaban
+     * sin técnico se reparten solos, si la organización tiene activa la asignación automática.
+     *
+     * @return Collection<int, array{ticket: string, tecnico: string}>
+     */
+    public function asignarPendientes(int $organizacionId): Collection
+    {
+        if (! $this->cargas->configuracion($organizacionId)['automatica']) {
+            return collect();
+        }
+
+        return $this->repartir(Ticket::sinFiltroOrganizacion()->where('organizacion_id', $organizacionId), null, 'Asignación automática');
+    }
+
+    private function repartir($consulta, ?Usuario $usuario, string $inicioMotivo): Collection
+    {
+        $pendientes = $consulta->where('estado', EstadoTicket::Abierto)->whereNull('tecnico_id')
             ->orderByRaw("case prioridad when 'critica' then 1 when 'alta' then 2 when 'media' then 3 else 4 end")
             ->orderBy('creado_en')->get();
 
@@ -98,7 +117,7 @@ class AsignacionService
             if (! $elegido) {
                 continue;
             }
-            $this->tickets->asignar($ticket, $elegido['id'], $usuario, TicketService::motivoAsignacion('Autoasignación', $elegido));
+            $this->tickets->asignar($ticket, $elegido['id'], $usuario, TicketService::motivoAsignacion($inicioMotivo, $elegido));
             $resultado->push(['ticket' => $ticket->codigo, 'tecnico' => $elegido['nombre']]);
         }
 

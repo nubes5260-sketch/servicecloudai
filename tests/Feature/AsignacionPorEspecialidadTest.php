@@ -159,6 +159,30 @@ class AsignacionPorEspecialidadTest extends TestCase
             ->assertSee('Técnico de infraestructura');
     }
 
+    public function test_un_tecnico_nuevo_toma_los_tickets_que_esperaban_sin_tecnico(): void
+    {
+        // Horizonte solo tiene un técnico inactivo: el ticket queda sin asignar
+        $valeria = $this->usuario('valeria.nunez@horizonte.edu.pe');
+        $software = CategoriaTicket::where('organizacion_id', $valeria->organizacion_id)->where('nombre', 'Software')->firstOrFail();
+        $this->como('valeria.nunez@horizonte.edu.pe')->ajax()->post('/tickets', [
+            'titulo' => 'Instalación de Office en una computadora', 'descripcion' => 'Necesito instalar Office en la PC del laboratorio.',
+            'tipo' => 'solicitud', 'impacto' => 'bajo', 'urgencia' => 'media', 'categoria_id' => $software->id,
+        ])->assertOk();
+        $ticket = Ticket::latest('id')->firstOrFail();
+        $this->assertNull($ticket->tecnico_id);
+
+        // Se crea un técnico de Software: toma el ticket solo
+        $this->ajax()->post('/usuarios', [
+            'nombre' => 'Sofía Reyes', 'email' => 'sofia.reyes@horizonte.edu.pe', 'rol' => 'TECNICO', 'cargo' => 'Software',
+            'estado' => 'activo', 'password' => 'clave-segura-1', 'password_confirmation' => 'clave-segura-1',
+        ])->assertOk();
+
+        $ticket->refresh();
+        $this->assertSame($this->usuario('sofia.reyes@horizonte.edu.pe')->id, $ticket->tecnico_id);
+        $this->assertSame('asignado', $ticket->estado->value);
+        $this->assertTrue($ticket->asignaciones()->whereNull('asignado_por_id')->where('motivo', 'like', 'Asignación automática por especialidad en Software%')->exists());
+    }
+
     public function test_el_formulario_muestra_las_especialidades_para_un_tecnico(): void
     {
         $maria = $this->usuario('maria.pena@andesmarket.pe');
