@@ -50,7 +50,7 @@ caben en el millón gratuito por proyecto.
 ### Tablero dedicado a Cloud SQL
 
 ```bash
-bash observabilidad/gcp-panel-cloudsql.sh <instancia-cloud-sql>      # p. ej. servicecloud-db
+bash observabilidad/gcp-panel-cloudsql.sh <instancia-cloud-sql>      # p. ej. servicecloudsql
 ```
 
 Crea (o reemplaza) el tablero «ServiceCloud AI · Cloud SQL» (`gcp/panel-cloudsql.json`): estado, CPU, memoria y

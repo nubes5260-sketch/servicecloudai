@@ -53,7 +53,7 @@ siempre se puede volver atrás (ver "Reversión").
 
 ### Fase 1. Cloud SQL (consola de Google Cloud)
 
-1. **SQL → Crear instancia → PostgreSQL**. Edición **Enterprise**, versión **PostgreSQL 17**, ID `servicecloud-db`,
+1. **SQL → Crear instancia → PostgreSQL**. Edición **Enterprise**, versión **PostgreSQL 17**, ID `servicecloudsql`,
    contraseña del usuario `postgres` (guárdala), región **us-east5 (Columbus)**, zona única.
 2. Máquina: **db-g1-small** (1 vCPU compartida, 1.7 GB; admite 50 conexiones). La db-f1-micro es más barata pero
    solo admite 25 conexiones y se queda corta con varias copias de la app. Almacenamiento SSD de 10 GB con aumento automático.

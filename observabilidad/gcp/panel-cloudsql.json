@@ -9,7 +9,7 @@
           "title": "Base de datos de ServiceCloud AI",
           "text": {
             "format": "MARKDOWN",
-            "content": "Instancia **__INSTANCIA__** (Cloud SQL para PostgreSQL 17, us-east5). La usan el Core, la IA, Reportes y el programador desde el clúster k3s de AWS (IP autorizada 13.58.48.2, SSL obligatorio). Umbrales en rojo = alertas de `observabilidad/gcp/politicas.json`."
+            "content": "Instancia **__INSTANCIA__** (Cloud SQL para PostgreSQL 17, us-east5). La usan el Core, la IA, Reportes y el programador desde el clúster k3s de AWS (IP autorizada 13.58.48.2, SSL obligatorio). Las líneas de umbral coinciden con las alertas de `observabilidad/gcp/politicas.json`."
           }
         }
       },
@@ -83,7 +83,7 @@
           "title": "CPU de la instancia (fracción, 1 = 100 %)",
           "xyChart": {
             "chartOptions": { "mode": "COLOR" },
-            "thresholds": [{ "value": 0.8, "color": "RED", "direction": "ABOVE", "label": "Alerta" }],
+            "thresholds": [{ "value": 0.8, "label": "Alerta", "targetAxis": "Y1" }],
             "dataSets": [{
               "plotType": "LINE",
               "minAlignmentPeriod": "60s",
@@ -124,7 +124,7 @@
           "title": "Conexiones abiertas por base de datos",
           "xyChart": {
             "chartOptions": { "mode": "COLOR" },
-            "thresholds": [{ "value": 300, "color": "RED", "direction": "ABOVE", "label": "Alerta" }],
+            "thresholds": [{ "value": 300, "label": "Alerta", "targetAxis": "Y1" }],
             "dataSets": [{
               "plotType": "STACKED_AREA",
               "minAlignmentPeriod": "60s",
@@ -253,7 +253,7 @@
           "title": "Disco usado (fracción de 10 GB)",
           "xyChart": {
             "chartOptions": { "mode": "COLOR" },
-            "thresholds": [{ "value": 0.8, "color": "RED", "direction": "ABOVE", "label": "Alerta" }],
+            "thresholds": [{ "value": 0.8, "label": "Alerta", "targetAxis": "Y1" }],
             "dataSets": [{
               "plotType": "LINE",
               "minAlignmentPeriod": "300s",

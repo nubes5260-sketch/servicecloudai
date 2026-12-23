@@ -2,7 +2,7 @@
 # ServiceCloud AI — tablero "ServiceCloud AI · Cloud SQL" en Google Cloud Monitoring.
 # Ejecutar en Cloud Shell, dentro del proyecto donde está la instancia de Cloud SQL:
 #
-#   bash observabilidad/gcp-panel-cloudsql.sh <instancia-cloud-sql>      # p. ej. servicecloud-db
+#   bash observabilidad/gcp-panel-cloudsql.sh <instancia-cloud-sql>      # p. ej. servicecloudsql
 #
 # Muestra estado, CPU, memoria, disco, conexiones, transacciones, filas procesadas, operaciones de disco,
 # red, conexiones nuevas e interbloqueos de la instancia (observabilidad/gcp/panel-cloudsql.json).
@@ -24,7 +24,7 @@ trap 'rm -rf "$TMP"' EXIT
 sed -e "s|__DATABASE_ID__|$PROYECTO:$INSTANCIA|g" -e "s|__INSTANCIA__|$INSTANCIA|g" \
   "$DIR/gcp/panel-cloudsql.json" > "$TMP/panel.json"
 
-for viejo in $(gcloud monitoring dashboards list --filter="displayName=\"$NOMBRE\"" --format='value(name)'); do
+for viejo in $(gcloud monitoring dashboards list --filter="displayName=\"$NOMBRE\"" --format='value(name)' 2>/dev/null); do
   gcloud monitoring dashboards delete "$viejo" --quiet
 done
 PANEL="$(gcloud monitoring dashboards create --config-from-file="$TMP/panel.json" --format='value(name)')"
