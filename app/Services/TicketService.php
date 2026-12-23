@@ -152,6 +152,8 @@ class TicketService
             }
             if ($tecnicoCambia && (int) $tecnicoId !== (int) $ticket->tecnico_id) {
                 $this->asignar($ticket, $tecnicoId ? (int) $tecnicoId : null, $usuario);
+            } elseif ($ticket->wasChanged('categoria_id')) {
+                $this->reasignarPorEspecialidad($ticket, $usuario);
             }
 
             return $ticket;
@@ -206,6 +208,30 @@ class TicketService
                     $this->notificaciones->notificar($gestor, $titulo, $mensaje, TipoNotificacion::Asignacion, $ticket);
                 }
             }
+        }
+    }
+
+    /**
+     * Al cambiar la categoría de un ticket que aún no se empezó a atender (abierto o asignado): si su técnico
+     * no tiene la nueva especialidad, pasa al especialista con menor carga. Si nadie la tiene, se queda como está.
+     */
+    private function reasignarPorEspecialidad(Ticket $ticket, Usuario $usuario): void
+    {
+        if (! $ticket->tecnico_id || ! $ticket->categoria_id || ! in_array($ticket->estado, [EstadoTicket::Abierto, EstadoTicket::Asignado], true)) {
+            return;
+        }
+        $cargas = app(CargaTecnicos::class);
+        if (! $cargas->configuracion($ticket->organizacion_id)['automatica']) {
+            return;
+        }
+        $categoria = CategoriaTicket::sinFiltroOrganizacion()->whereKey($ticket->categoria_id)->value('nombre');
+        $cargoActual = Usuario::sinFiltroOrganizacion()->whereKey($ticket->tecnico_id)->value('cargo');
+        if (! $categoria || CargaTecnicos::coincide($cargoActual, $categoria)) {
+            return; // el técnico actual ya es de esa especialidad
+        }
+        $elegido = $cargas->elegir($ticket->organizacion_id, $ticket->tecnico_id, $ticket->categoria_id);
+        if ($elegido && $elegido['especialidad']) {
+            $this->asignar($ticket, $elegido['id'], $usuario, self::motivoAsignacion('Reasignación automática', $elegido));
         }
     }
 
@@ -266,7 +292,7 @@ class TicketService
         $nombre = $nuevo ? Usuario::sinFiltroOrganizacion()->whereKey($nuevo)->value('nombre') : 'Sin asignar';
         // En las asignaciones automáticas, la actividad del ticket muestra el criterio:
         // «Asignó el ticket a María Peña por especialidad en Aplicaciones y menor carga, con 2 tickets activos.»
-        $criterio = $nuevo && preg_match('/^(?:Asignación automática|Autoasignación) (por .+)$/u', $motivo, $m) ? " {$m[1]}" : '';
+        $criterio = $nuevo && preg_match('/^(?:Asignación automática|Reasignación automática|Autoasignación) (por .+)$/u', $motivo, $m) ? " {$m[1]}" : '';
         $this->historial($ticket, $usuario, 'tecnico', $anterior ? Usuario::sinFiltroOrganizacion()->whereKey($anterior)->value('nombre') : null, $nombre.$criterio);
     }
 
