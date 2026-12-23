@@ -5,7 +5,6 @@ se guardan en conversaciones_ia y mensajes_ia."""
 
 import re
 
-from fastapi import HTTPException
 
 from . import db, llm, servicio
 from .auth import Contexto
@@ -136,12 +135,18 @@ AYUDA = ("Hola{nombre}. Puedo ayudarte a analizar tickets (escribe su código, p
 
 # ------------------------------------------------------------------ conversación
 
+def _conversacion_propia(contexto: Contexto, conversacion_id: int | None) -> int | None:
+    """La conversación solo se continúa si es del usuario. Si no (otra sesión en la misma pestaña,
+    una conversación borrada), se empieza una nueva en lugar de fallar o leer mensajes ajenos."""
+    if not conversacion_id:
+        return None
+    fila = db.uno("SELECT id FROM conversaciones_ia WHERE id = %s AND usuario_id = %s", (conversacion_id, contexto.usuario_id))
+    return fila["id"] if fila else None
+
+
 def _conversacion(contexto: Contexto, conversacion_id: int | None, titulo: str, organizacion_id: int | None) -> int | None:
     if conversacion_id:
-        fila = db.uno("SELECT id FROM conversaciones_ia WHERE id = %s AND usuario_id = %s", (conversacion_id, contexto.usuario_id))
-        if not fila:
-            raise HTTPException(404, "Conversación no encontrada.")
-        return fila["id"]
+        return conversacion_id
     if organizacion_id is None:
         return None  # conversaciones_ia exige organización: el Admin SaaS sin ticket no guarda historial
     with db.conexion() as con:
@@ -173,6 +178,7 @@ def _cuota_llm(organizacion_id: int | None) -> bool:
 
 def responder(contexto: Contexto, mensaje: str, conversacion_id: int | None = None) -> dict:
     mensaje = mensaje.strip()
+    conversacion_id = _conversacion_propia(contexto, conversacion_id)
     previo = historial(conversacion_id) if conversacion_id else []
     intencion, codigo = _intencion(mensaje, previo)
 
