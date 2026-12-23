@@ -1,18 +1,20 @@
 # ServiceCloud AI en varias nubes con Kubernetes
 
-Cada parte del sistema vive en un proveedor distinto:
+El mismo código se despliega de dos formas: **distribuido en la nube** (esta guía, `app.servicecloud.tech`) y
+**todo en uno en Hostinger** (`servicecloud.tech`, Fase 7), para comparar ambos. En la nube, cada parte vive en un
+proveedor distinto:
 
 | Parte | Dónde | Servicio |
 |---|---|---|
-| Sitio comercial (landing) `servicecloud.tech` | **Hostinger** | VPS KVM 1 con Caddy sirviendo `landing/sitio` (`compose.landing.yaml`) |
+| Sistema completo todo en uno `servicecloud.tech` (línea base de la comparativa) | **Hostinger** | VPS KVM 1 con Docker Compose y Caddy (`.env.hostinger.example`, Fase 7) |
 | Aplicación `app.servicecloud.tech`: API Core, IA, Reportes, gateway, programador y WhatsApp | **AWS** | EC2 t3.medium (us-east-2, Ohio) con **Kubernetes (k3s)** |
 | Base de datos PostgreSQL 17 | **Google Cloud** | **Cloud SQL** en us-east5 (Columbus, Ohio, junto a AWS) |
 | Adjuntos de tickets y respaldos de la base | **Cloudflare** | **R2** (almacenamiento de objetos compatible con S3) |
 
 ```
-Usuarios ──▶ servicecloud.tech (Hostinger: landing estática)
-   │                │ "Iniciar sesión" / "Probar gratis"
-   ▼                ▼
+Usuarios ──▶ servicecloud.tech ──▶ Hostinger VPS: Caddy ─▶ gateway ─▶ app · ia · reportes · scheduler · pgsql
+   │                               (todo en uno, Docker Compose; Fase 7)
+   ▼
 app.servicecloud.tech ──▶ AWS EC2 · k3s
                            Traefik (Ingress, HTTPS con cert-manager)
                              └▶ gateway ─▶ app (HPA 1-3) · ia (HPA 1-2) · reportes (HPA 1-2)
@@ -144,6 +146,8 @@ kubectl -n servicecloud logs -f job/respaldo-prueba
 
 ### Fase 5. Landing en Hostinger
 
+> Reemplazada por la Fase 7, que vuelve a poner el sistema completo en el VPS.
+
 1. **DNS**: registros **A** `@` y `www` → IP del VPS de Hostinger (`179.197.80.201`), TTL 300; sin registros AAAA.
 2. En el VPS:
 
@@ -162,6 +166,60 @@ y `git pull` en el VPS (no hace falta reiniciar Caddy).
 
 Detén (o elimina después de la presentación) la VM `servicecloud-vm`: ya no se usa, la base vive en Cloud SQL.
 Si la eliminas, libera también la IP estática `servicecloud-ip`, que se cobra aunque no esté asignada.
+
+### Fase 7. Sistema completo en Hostinger (comparativa todo en uno frente a la nube)
+
+Para comparar el mismo sistema en un solo servidor con la arquitectura distribuida, el VPS de Hostinger vuelve a
+ejecutar **todo**: landing, Core, IA, Reportes, gateway, programador y PostgreSQL, con HTTPS de Caddy, en
+`https://servicecloud.tech`. La raíz `/` muestra la landing a los visitantes, y «Iniciar sesión» y «Probar gratis»
+se quedan en el mismo servidor. La nube sigue en `https://app.servicecloud.tech` sin cambios de arquitectura.
+
+| | Hostinger (todo en uno) | Nube distribuida |
+|---|---|---|
+| URL | `https://servicecloud.tech` | `https://app.servicecloud.tech` |
+| Orquestación | Docker Compose (4 archivos) | Kubernetes (k3s) |
+| Base de datos | Contenedor `pgsql` en el mismo VPS | Cloud SQL (Google Cloud) |
+| Adjuntos | Volumen local | Cloudflare R2 |
+| Avisos | Solo en el log (para no duplicar los de la nube) | Correo y WhatsApp |
+
+1. En el VPS de Hostinger:
+
+```bash
+cd ~/servicecloudai
+docker compose -f compose.landing.yaml down          # libera los puertos 80 y 443 (SIN -v)
+git pull
+docker volume ls | grep servicecloudai-prod          # pgdata, storage y caddy_data del sistema anterior
+cp .env .env.antes-fase7                             # copia del .env anterior
+grep -E '^(APP_KEY|DB_PASSWORD|SERVICIOS_CLAVE)=' .env.antes-fase7
+cp .env.hostinger.example .env
+nano .env                                            # pegar esos tres valores en los <...>
+docker compose up -d --build                         # 5 a 10 min la primera vez (1 vCPU)
+docker compose ps                                    # app healthy; caddy, gateway, ia, reportes, scheduler, pgsql Up
+docker compose logs caddy | grep -i certificate      # certificado de servicecloud.tech
+curl -s https://servicecloud.tech/api/v1/salud       # {"estado":"ok", ...}
+```
+
+La app aplica sola las migraciones pendientes al arrancar. Si `pgdata` no existía (base vacía), carga los datos
+de demostración **una sola vez**: `docker compose exec app php artisan db:seed --force`.
+
+2. (Opcional) Los mismos datos que la nube, para comparar con igual volumen: descarga el último respaldo de R2
+(ver «Restaurar un respaldo desde R2») y restáuralo **en la base del VPS**. Reemplaza los datos de Hostinger, nunca
+los de Cloud SQL:
+
+```bash
+docker compose stop app scheduler ia reportes
+docker compose cp ~/<archivo>.dump pgsql:/tmp/respaldo.dump
+docker compose exec pgsql pg_restore -U servicecloud -d servicecloud_ai --clean --if-exists --no-owner --no-privileges /tmp/respaldo.dump
+docker compose up -d
+```
+
+Los adjuntos de esa copia siguen en R2 y no se abren desde Hostinger (usa disco local).
+
+3. En la EC2 de AWS, para que la raíz de `app.servicecloud.tech` muestre su propia landing en lugar de enviar al VPS:
+borra la línea `LANDING_URL=` de `k8s/servicecloud.env` y ejecuta `bash k8s/desplegar.sh`.
+
+Para volver a dejar solo la landing en Hostinger: `docker compose down` (sin `-v`) y
+`docker compose -f compose.landing.yaml up -d`.
 
 ## Latencia entre nubes
 

@@ -1,4 +1,5 @@
 # ServiceCloud AI — sitio comercial (landing) en el VPS de Hostinger, separado de la aplicación.
+# Ya no se usa: desde la Fase 7 (k8s/README.md) el VPS ejecuta el sistema completo con .env.hostinger.example.
 #
 #   docker compose -f compose.landing.yaml up -d
 #
