@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Enums\EstadoUsuario;
 use App\Enums\Rol;
 use App\Http\Requests\GuardarUsuarioRequest;
+use App\Models\CategoriaTicket;
 use App\Models\Organizacion;
 use App\Models\Usuario;
 use App\Services\UsuarioService;
@@ -105,13 +106,21 @@ class UsuarioController extends Controller
 
     private function datosFormulario(Request $request, Usuario $usuario): array
     {
+        $eligeOrganizacion = $request->user()->esAdminSaas() && ! $usuario->exists;
+
         return [
             'usuario' => $usuario,
             'roles' => $this->servicio->rolesAsignables($request->user(), $usuario->exists ? $usuario : null),
             'rolActual' => $usuario->exists ? $usuario->rolPrincipal()?->value : Rol::Solicitante->value,
-            'organizaciones' => $request->user()->esAdminSaas() && ! $usuario->exists
+            'organizaciones' => $eligeOrganizacion
                 ? Organizacion::orderBy('razon_social')->pluck('razon_social', 'id')->all()
                 : [],
+            // Para un técnico, el cargo es su especialidad: una categoría de tickets de su organización o «General»
+            'especialidades' => CategoriaTicket::sinFiltroOrganizacion()
+                ->when(! $eligeOrganizacion, fn ($q) => $q->where('organizacion_id', $usuario->organizacion_id ?? $request->user()->organizacion_id))
+                ->orderBy('nombre')->get(['organizacion_id', 'nombre'])
+                ->map(fn (CategoriaTicket $c) => ['nombre' => $c->nombre, 'org' => $eligeOrganizacion ? $c->organizacion_id : null])
+                ->all(),
         ];
     }
 }

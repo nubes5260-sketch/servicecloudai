@@ -10,11 +10,13 @@ use App\Models\Usuario;
 use App\Services\Microservicios\IaCliente;
 use App\Services\Microservicios\MicroservicioNoDisponible;
 use Illuminate\Support\Facades\Log;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 
 /**
  * Integración de la IA con el ciclo del ticket (lado Core). La IA vive en su propio microservicio;
  * aquí solo se decide qué hacer con su respuesta según configuracion_organizacion:
- *  - clasificacion_automatica: al crear un ticket se clasifica y, si no tiene categoría, se le asigna la sugerida.
+ *  - clasificacion_automatica: al crear un ticket se clasifica antes de asignarlo y, si no tiene categoría,
+ *    se le asigna la sugerida (la asignación automática la usa para elegir un técnico de esa especialidad).
  *  - prioridad_automatica: además se aplica la prioridad sugerida (recalcula el SLA).
  *  - rag_habilitado: muestra sugerencias de la base de conocimiento en el detalle del ticket.
  */
@@ -68,15 +70,35 @@ class AsistenciaIa
     {
         $ticket = Ticket::sinFiltroOrganizacion()->find($ticketId);
         $autor = Usuario::sinFiltroOrganizacion()->find($autorId);
-        if (! $ticket || ! $autor) {
-            return;
+        if ($ticket && $autor) {
+            $this->clasificar($ticket, $autor);
         }
+    }
+
+    /**
+     * Clasifica el ticket recién creado en la misma petición, antes de asignarlo, para que la asignación
+     * automática pueda elegir un técnico de la especialidad. Devuelve la clasificación, o null si la
+     * clasificación automática está apagada o la IA no respondió (el ticket se asigna solo por carga).
+     *
+     * @return array{tipo: string, confianza: float, categoria_id: ?int}|null
+     */
+    public function clasificarAlCrear(Ticket $ticket, Usuario $autor): ?array
+    {
+        if (! $this->ia->configurado() || ! $this->configuracion($ticket->organizacion_id)['clasificacion_automatica']) {
+            return null;
+        }
+
+        return $this->clasificar($ticket, $autor);
+    }
+
+    private function clasificar(Ticket $ticket, Usuario $autor): ?array
+    {
         try {
-            $analisis = $this->ia->analizarTicket($autor, $ticket);
-        } catch (MicroservicioNoDisponible $error) {
+            $analisis = $this->ia->analizarTicket($autor, $ticket, (float) config('servicecloud.microservicios.timeout', 8));
+        } catch (MicroservicioNoDisponible|HttpException $error) {
             Log::info("Ticket {$ticket->codigo} sin clasificación IA: {$error->getMessage()}");
 
-            return;
+            return null;
         }
 
         $tickets = app(TicketService::class);
@@ -91,6 +113,12 @@ class AsistenciaIa
         if ($sugerida && $sugerida !== $ticket->prioridad && $this->configuracion($ticket->organizacion_id)['prioridad_automatica']) {
             $tickets->cambiarPrioridad($ticket, $sugerida, null, 'sugerida por ServiceCloud AI');
         }
+
+        return [
+            'tipo' => (string) $clasificacion['tipo'],
+            'confianza' => (float) $clasificacion['confianza'],
+            'categoria_id' => ($clasificacion['categoria_id'] ?? null) ? (int) $clasificacion['categoria_id'] : null,
+        ];
     }
 
     /**

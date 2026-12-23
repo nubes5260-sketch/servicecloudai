@@ -163,7 +163,7 @@ class TicketController extends Controller
         return $this->vistaModal('tickets.reasignar', [
             'ticket' => $ticket->load('tecnico:id,nombre'),
             'tecnicos' => $cargas->de($ticket->organizacion_id),
-            'recomendado' => $cargas->elegir($ticket->organizacion_id, $ticket->tecnico_id),
+            'recomendado' => $cargas->elegir($ticket->organizacion_id, $ticket->tecnico_id, $ticket->categoria_id),
             'maximo' => $cargas->configuracion($ticket->organizacion_id)['maximo'],
         ]);
     }

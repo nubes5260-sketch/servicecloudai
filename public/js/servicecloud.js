@@ -96,8 +96,20 @@
       if (!visible && o.selected) o.selected = false;
     });
   }
+  // ------------------------------------------- cargo del usuario según su rol
+  // Para un técnico, el cargo es su especialidad (lista de categorías); para otros roles, texto libre.
+  function alternarCargo(form) {
+    const rol = form.querySelector('select[name="rol"]');
+    const grupo = form.querySelector('[data-cargo]');
+    if (!rol || !grupo) return;
+    const tecnico = rol.value === grupo.dataset.cargo;
+    $$('[data-cargo-tecnico]', grupo).forEach(el => { el.hidden = !tecnico; if ('disabled' in el) el.disabled = !tecnico; });
+    $$('[data-cargo-otro]', grupo).forEach(el => { el.hidden = tecnico; el.disabled = tecnico; });
+    $('label', grupo)?.setAttribute('for', tecnico ? 'f_cargo_especialidad' : 'f_cargo');
+  }
   document.addEventListener('change', e => {
     if (e.target.matches('select[name="organizacion_id"]') && e.target.form) filtrarPorOrganizacion(e.target.form);
+    if (e.target.matches('select[name="rol"]') && e.target.form) alternarCargo(e.target.form);
   });
   $$('form').forEach(filtrarPorOrganizacion);
 

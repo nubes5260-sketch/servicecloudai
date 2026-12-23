@@ -29,6 +29,9 @@ use Illuminate\Validation\ValidationException;
  */
 class TicketService
 {
+    /** Confianza mínima de la IA para usar su categoría al buscar técnico por especialidad. */
+    public const CONFIANZA_ESPECIALIDAD = 0.4;
+
     public function __construct(
         private SlaService $sla,
         private NotificacionService $notificaciones,
@@ -76,19 +79,36 @@ class TicketService
             return $ticket;
         });
 
+        $ia = app(AsistenciaIa::class);
         if ($ticket->tecnico_id) {
             $this->notificaciones->notificar($ticket->tecnico_id, 'Ticket asignado', "Se te asignó {$ticket->codigo}: {$ticket->titulo}", TipoNotificacion::Asignacion, $ticket);
+            // Ya tiene técnico: la IA clasifica después de responder al usuario (no retrasa el alta)
+            $ia->programarClasificacion($ticket, $autor);
         } else {
-            $this->asignarAutomaticamente($ticket, $autor);
+            // Sin técnico: la IA clasifica primero para que la asignación elija a un técnico de esa especialidad
+            $clasificacion = $ia->clasificarAlCrear($ticket, $autor);
+            $this->asignarAutomaticamente($ticket, $autor, $this->categoriaParaAsignar($ticket, $datos['categoria_id'] ?? null, $clasificacion));
         }
         if ($ticket->solicitante_id !== $autor->id) {
             $this->notificaciones->notificar($ticket->solicitante_id, 'Registramos tu ticket', "{$autor->nombre} registró {$ticket->codigo} a tu nombre: {$ticket->titulo}", TipoNotificacion::Ticket, $ticket);
         }
 
-        // La IA clasifica el ticket después de responder al usuario (no retrasa el alta)
-        app(AsistenciaIa::class)->programarClasificacion($ticket, $autor);
-
         return $ticket->refresh();
+    }
+
+    /**
+     * Categoría con la que se busca técnico por especialidad: la que eligió quien registró el ticket o,
+     * si no eligió, la que sugirió la IA cuando su confianza alcanza el umbral. null = solo por carga.
+     */
+    private function categoriaParaAsignar(Ticket $ticket, mixed $categoriaElegida, ?array $clasificacion): ?int
+    {
+        if ($categoriaElegida) {
+            return (int) $categoriaElegida;
+        }
+        $sugerida = $clasificacion['categoria_id'] ?? null;
+
+        return $sugerida && $clasificacion['confianza'] >= self::CONFIANZA_ESPECIALIDAD && (int) $ticket->categoria_id === $sugerida
+            ? $sugerida : null;
     }
 
     /**
@@ -160,17 +180,18 @@ class TicketService
     // ------------------------------------------------------------------ asignación
 
     /**
-     * Ticket nuevo sin técnico: se asigna al técnico con menor carga (si la organización lo tiene activo).
+     * Ticket nuevo sin técnico (si la organización tiene activa la asignación automática): se asigna al
+     * técnico con menor carga entre los de la especialidad de la categoría; si nadie la tiene, entre todos.
      * Avisa a supervisores y administradores cuando no hay técnicos o el equipo está al límite.
      */
-    private function asignarAutomaticamente(Ticket $ticket, Usuario $autor): void
+    private function asignarAutomaticamente(Ticket $ticket, Usuario $autor, ?int $categoriaId = null): void
     {
         $cargas = app(CargaTecnicos::class);
         $config = $cargas->configuracion($ticket->organizacion_id);
-        $elegido = $config['automatica'] ? $cargas->elegir($ticket->organizacion_id) : null;
+        $elegido = $config['automatica'] ? $cargas->elegir($ticket->organizacion_id, null, $categoriaId) : null;
 
         if ($elegido) {
-            $this->asignar($ticket, $elegido['id'], null, "Asignación automática por menor carga ({$elegido['activos']} tickets activos)");
+            $this->asignar($ticket, $elegido['id'], null, self::motivoAsignacion('Asignación automática', $elegido));
         }
 
         [$titulo, $mensaje] = match (true) {
@@ -186,6 +207,14 @@ class TicketService
                 }
             }
         }
+    }
+
+    /** «Asignación automática por especialidad (Redes) y menor carga (2 tickets activos)» o «… por menor carga (…)». */
+    public static function motivoAsignacion(string $inicio, array $elegido): string
+    {
+        $criterio = ($elegido['especialidad'] ?? null) ? "por especialidad ({$elegido['especialidad']}) y menor carga" : 'por menor carga';
+
+        return "{$inicio} {$criterio} ({$elegido['activos']} tickets activos)";
     }
 
     /** @param  Usuario|null  $usuario  null = asignación automática del sistema */

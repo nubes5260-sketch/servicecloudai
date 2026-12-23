@@ -9,7 +9,12 @@
     @if ($ticket->tecnico)
       Hoy lo atiende <b>{{ $ticket->tecnico->nombre }}</b>. Elige a quién pasarlo: ambos técnicos y el usuario recibirán un aviso.
     @else
-      Elige quién atenderá este ticket. Te sugerimos al técnico con menor carga.
+      Elige quién atenderá este ticket.
+    @endif
+    @if ($recomendado['especialidad'] ?? null)
+      Te sugerimos al técnico de <b>{{ $recomendado['especialidad'] }}</b> con menor carga.
+    @elseif ($recomendado)
+      Te sugerimos al técnico con menor carga.
     @endif
   </p>
   <div class="form-group full" data-campo="tecnico_id">
@@ -31,7 +36,7 @@
               @if ($tecnico['alta_carga'])<em class="badge badge-red">Alta carga</em>@endif
             </b>
             <span class="barra-carga {{ $tecnico['alta_carga'] ? 'is-alta' : ($porcentaje >= 60 ? 'is-media' : '') }}"><i style="width:{{ $porcentaje }}%"></i></span>
-            <small>{{ $tecnico['activos'] }} {{ $tecnico['activos'] === 1 ? 'ticket activo' : 'tickets activos' }} · {{ $tecnico['urgentes'] }} {{ $tecnico['urgentes'] === 1 ? 'urgente' : 'urgentes' }}</small>
+            <small>{{ filled($tecnico['cargo']) ? $tecnico['cargo'].' · ' : '' }}{{ $tecnico['activos'] }} {{ $tecnico['activos'] === 1 ? 'ticket activo' : 'tickets activos' }} · {{ $tecnico['urgentes'] }} {{ $tecnico['urgentes'] === 1 ? 'urgente' : 'urgentes' }}</small>
           </span>
         </label>
       @empty

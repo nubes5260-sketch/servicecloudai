@@ -42,7 +42,7 @@
       @if ($config)
         <div class="card settings-card">
           <div class="card-title"><h3>Atención y asignación</h3><span>{{ $organizacion->razon_social }}</span></div>
-          <x-setting-row titulo="Asignación automática por carga" texto="Cada ticket nuevo se asigna al técnico con menos tickets activos. El supervisor puede reasignarlo." nombre="asignacion_automatica" :activo="$config->configuracion['asignacion_automatica'] ?? true" />
+          <x-setting-row titulo="Asignación automática por especialidad y carga" texto="Cada ticket nuevo se asigna al técnico de su categoría (según su cargo) con menos tickets activos; si nadie tiene esa especialidad, al de menor carga. El supervisor puede reasignarlo." nombre="asignacion_automatica" :activo="$config->configuracion['asignacion_automatica'] ?? true" />
           <div class="settings-row">
             <div><b>Límite de carga por técnico</b><span>Desde este número de tickets activos se marca "Alta carga" y se avisa al supervisor.</span></div>
             <select class="field" name="carga_maxima" style="min-width:110px">

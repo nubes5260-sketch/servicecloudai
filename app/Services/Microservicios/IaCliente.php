@@ -45,9 +45,9 @@ class IaCliente extends ClienteMicroservicio
             ->post('/api/ia/v1/clasificar', ['titulo' => $titulo, 'descripcion' => $descripcion]))->json();
     }
 
-    public function analizarTicket(Usuario $usuario, Ticket $ticket): array
+    public function analizarTicket(Usuario $usuario, Ticket $ticket, float $timeout = 20): array
     {
-        return $this->llamar(fn () => $this->peticion($usuario, 20)->post("/api/ia/v1/tickets/{$ticket->id}/analizar"))->json();
+        return $this->llamar(fn () => $this->peticion($usuario, $timeout)->post("/api/ia/v1/tickets/{$ticket->id}/analizar"))->json();
     }
 
     public function analisis(Usuario $usuario, Ticket $ticket): array

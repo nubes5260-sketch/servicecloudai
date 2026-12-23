@@ -79,7 +79,8 @@ class AsignacionService
     }
 
     /**
-     * Asigna los tickets sin técnico (los más urgentes primero) al técnico activo con menor carga.
+     * Asigna los tickets sin técnico (los más urgentes primero) al técnico activo con menor carga,
+     * dando preferencia a los que tienen la especialidad de la categoría del ticket.
      *
      * @return Collection<int, array{ticket: string, tecnico: string}>
      */
@@ -93,11 +94,11 @@ class AsignacionService
         $resultado = collect();
         foreach ($pendientes as $ticket) {
             // La carga se recalcula en cada vuelta: incluye lo recién asignado
-            $elegido = $this->cargas->elegir($ticket->organizacion_id);
+            $elegido = $this->cargas->elegir($ticket->organizacion_id, null, $ticket->categoria_id);
             if (! $elegido) {
                 continue;
             }
-            $this->tickets->asignar($ticket, $elegido['id'], $usuario, "Autoasignación por menor carga ({$elegido['activos']} tickets activos)");
+            $this->tickets->asignar($ticket, $elegido['id'], $usuario, TicketService::motivoAsignacion('Autoasignación', $elegido));
             $resultado->push(['ticket' => $ticket->codigo, 'tecnico' => $elegido['nombre']]);
         }
 
