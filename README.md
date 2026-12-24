@@ -2,7 +2,7 @@
 
 Plataforma SaaS multi-organización de **IT Service Management** (mesa de ayuda): tickets con SLA, asignación automática por carga, incidencias, problemas, solicitudes, activos, servicios, contratos y base de conocimiento.
 
-> **Unidad II.** La IA (clasificación de tickets, sugerencias desde la base de conocimiento con RAG, análisis de logs y asistente) se agregó como **microservicios**: API Core (Laravel), API de IA (Python) y API de Reportes (Node.js) detrás de un API Gateway (Nginx), desplegables en Hostinger, Google Cloud, AWS y Railway para comparar su rendimiento (`docs/DESPLIEGUE-MULTINUBE.md`).
+> **Unidad II.** La IA (clasificación de tickets, sugerencias desde la base de conocimiento con RAG, análisis de logs y asistente) se agregó como **microservicios**: API Core (Laravel), API de IA (Python) y API de Reportes (Node.js) detrás  de un API Gateway (Nginx), desplegables en Hostinger, Google Cloud, AWS y Railway para comparar su rendimiento (`docs/DESPLIEGUE-MULTINUBE.md`).
 
 Proyecto N°9 del curso de Nubes (UNS). Laravel 13 · PHP 8.4 · PostgreSQL 17 · Blade + JavaScript vanilla · Python 3.12 (FastAPI, scikit-learn) · Node.js 22 (Express) · Nginx · Docker.
 
